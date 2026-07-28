@@ -1,0 +1,89 @@
+---
+- name: Copy materials and solutions files
+  hosts: localhost
+  gather_facts: false
+
+  module_defaults:
+    ansible.builtin.copy:
+      mode: '0644'
+      directory_mode: '0755'
+
+  vars:
+    # You have to provide the following variables
+    # - sku: Uppercase SKU
+    # - activity: Activity name (foo-bar)
+    sku_upper: "{{ sku | upper }}"
+    materials_dir: "{{ inventory_dir }}/../../materials"
+    # materials_dir: "{{ playbook_dir }}/../../materials"
+    # These paths have to end with a trailing slash to avoid nested folders
+    labs_dir_src: "{{ materials_dir }}/labs/{{ activity }}/"
+    labs_dir_dst: "~/{{ sku_upper }}/labs/{{ activity }}/"
+    solutions_dir_src: "{{ materials_dir }}/solutions/{{ activity }}/"
+    solutions_dir_dst: "~/{{ sku_upper }}/solutions/{{ activity }}/"
+
+  tasks:
+
+    - name: Create the materials folders
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        recurse: true
+      loop:
+        - "{{ labs_dir_dst }}"
+        - "{{ solutions_dir_dst }}"
+
+    - name: Labs folder
+      block:
+
+        - name: "Check if labs folder exists: {{ dir }}"
+          ansible.builtin.stat:
+            path: "{{ dir }}"
+          vars:
+            dir: "{{ labs_dir_src }}"
+          register: stat_sku_labs_activity
+
+        - name: Copy lab files
+          ansible.builtin.copy:
+            force: true
+            src: "{{ labs_dir_src }}"
+            dest: "{{ labs_dir_dst }}"
+          when: stat_sku_labs_activity.stat.exists
+
+    - name: Solutions folder
+      block:
+
+        - name: "Check if solutions folder exists: {{ dir }}"
+          ansible.builtin.stat:
+            path: "{{ dir }}"
+          vars:
+            dir: "{{ solutions_dir_src }}"
+          register: stat_sku_solutions_activity
+
+        - name: Copy solution files
+          ansible.builtin.copy:
+            force: true
+            src: "{{ solutions_dir_src }}"
+            dest: "{{ solutions_dir_dst }}"
+          when: stat_sku_solutions_activity.stat.exists
+
+    - name: List files
+      check_mode: false
+      block:
+
+        - name: "Show directory tree of the source materials folder: {{ materials_dir }}"
+          ansible.builtin.command:
+            cmd: "tree -ax {{ labs_dir_src }} {{ solutions_dir_src }}"
+          register: directory_tree
+
+        - name: Show directory contents
+          ansible.builtin.debug:
+            var: directory_tree.stdout_lines
+
+        - name: "List files in the destination materials folder: ~/{{ sku_upper }}"
+          ansible.builtin.command:
+            cmd: "find ~/{{ sku_upper }} -xdev -ls"
+          register: directory_contents
+
+        - name: Print directory tree
+          ansible.builtin.debug:
+            var: directory_contents.stdout_lines

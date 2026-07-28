@@ -1,0 +1,12 @@
+apiVersion: velero.io/v1
+kind: Restore
+metadata:
+  name: restore-hello-web
+  namespace: openshift-adp
+  labels:
+    velero.kubevirt.io/clear-mac-address: "true"
+    velero.kubevirt.io/generate-new-firmware-uuid: "true"
+spec:
+  backupName: first-save
+  namespaceMapping:
+    oadp-review: oadp-restore

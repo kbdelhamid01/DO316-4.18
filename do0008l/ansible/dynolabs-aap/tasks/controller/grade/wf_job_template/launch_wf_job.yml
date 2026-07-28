@@ -1,0 +1,75 @@
+---
+- name: Launch block
+  when: launch_wf_job | default(true) | bool == true
+  tags: launch_wf_job
+  block:
+    - name: >-
+        Launch workflow template: {{ the_wf_job_template_name }}
+      ansible.controller.workflow_launch:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        workflow_template: '{{ the_wf_job_template_name }}'
+        wait: true
+        extra_vars: >-
+          {{ the_wf_job_template['sample_survey_responses'] | default(omit) }}
+      register: attempt_wf_job_launch
+      changed_when: false
+
+    - name: Display workflow launch success message
+      ansible.builtin.debug:
+        msg: >-
+          A job using the '{{ the_wf_job_template_name }}' workflow template succeeded.
+
+    - name: Show attempt_wf_job_launch
+      ansible.builtin.debug:
+        var: attempt_wf_job_launch
+        verbosity: 1
+
+    - name: Query for workflow nodes
+      vars:
+        workflow_job_id: "{{ attempt_wf_job_launch['id'] }}"
+        aap24_api_url: >-
+          https://{{ controller_auth['host'] }}/api/v2/workflow_jobs/
+      ansible.builtin.uri:
+        url: >-
+          {{ api['workflow_jobs'] | default(aap24_api_url) }}{{
+          workflow_job_id }}/workflow_nodes/
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+        validate_certs: false
+      register: query_wf_job_nodes
+
+    - name: Set wf_job_nodes facts
+      ansible.builtin.set_fact:
+        current_wf_job_nodes: "{{ query_wf_job_nodes['json']['results'] }}"
+      when: query_wf_job_nodes['json']['results'] | length > 0
+
+    - name: Display current_wf_job_nodes
+      ansible.builtin.debug:
+        var: current_wf_job_nodes
+        verbosity: 1
+
+    - name: Loop through each job node
+      ansible.builtin.include_tasks: node_status.yml
+      loop: "{{ the_wf_job_template['schema'] }}"
+      loop_control:
+        loop_var: job_node_item
+
+  rescue:
+    - name: Update error_summary (failed job from workflow template)
+      when:
+        - attempt_wf_job_launch is defined
+        - attempt_wf_job_launch['failed'] | bool == true
+      vars:
+        fail_msg: >-
+          {{ fail_mark | default('') }}A job using the
+          '{{ the_wf_job_template_name }}' workflow template failed.
+        the_error:
+          - "{{ fail_msg }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

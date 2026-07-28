@@ -1,0 +1,29 @@
+---
+- name: AAP 2.5 team role block
+  when:
+    - defined_resource is defined
+    - defined_resource['resource_type'] is defined
+    - defined_resource['name'] is defined
+  vars:
+    the_resource_type: "{{ defined_resource['resource_type'] }}"
+    the_resource_role: "{{ role_item['role'] }}"
+  block:
+    - name: Set the_role_definition
+      ansible.builtin.set_fact:
+        the_role_definition: >-
+          {{ role_matrix[the_resource_type] |
+          selectattr('module_role_name', '==', the_resource_role) |
+          map(attribute='display_name') |
+          first }}
+
+    - name: >-
+        Adding team role to: {{ defined_resource['name'] }}
+      ansible.controller.role_team_assignment:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        team: "{{ role_item['team'] }}"
+        role_definition: "{{ the_role_definition }}"
+        object_id: "{{ resource_id }}"
+        state: present

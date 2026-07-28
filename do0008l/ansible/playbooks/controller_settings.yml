@@ -1,0 +1,26 @@
+---
+- name: Configure AAP
+  hosts: workstation
+  gather_facts: true
+
+  tasks:
+    - name: Disable SSL verification in jobs
+      ansible.builtin.uri:
+        url: "https://{{ controller_auth['host'] }}/api/v2/settings/jobs/"
+        method: PATCH
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        body_format: json
+        body: |
+          {
+            "AWX_TASK_ENV": {
+            "GIT_SSL_NO_VERIFY": "True",
+            "HOME": "/var/lib/awx"
+            }
+          }
+        validate_certs: false
+        force_basic_auth: true
+        status_code:
+          - 200
+          - 201
+          - 400

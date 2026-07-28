@@ -1,0 +1,20 @@
+---
+- name: Query for users
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/users/
+  ansible.builtin.uri:
+    url: "{{ api['users'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_users
+  tags: always
+
+- name: Set user facts
+  ansible.builtin.set_fact:
+    current_users: "{{ query_users['json']['results'] }}"
+  when: query_users['json']['results'] | length > 0
+  tags: always

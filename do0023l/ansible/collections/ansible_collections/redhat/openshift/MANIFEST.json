@@ -1,0 +1,41 @@
+{
+ "collection_info": {
+  "namespace": "redhat",
+  "name": "openshift",
+  "version": "4.0.1",
+  "authors": [
+   "geerlingguy (https://www.jeffgeerling.com/)",
+   "fabianvf (https://github.com/fabianvf)",
+   "willthames (https://github.com/willthames)",
+   "Akasurde (https://github.com/akasurde)"
+  ],
+  "readme": "README.md",
+  "tags": [
+   "kubernetes",
+   "k8s",
+   "cloud",
+   "infrastructure",
+   "openshift",
+   "okd",
+   "cluster"
+  ],
+  "description": "OpenShift Collection for Ansible.",
+  "license": [],
+  "license_file": "LICENSE",
+  "dependencies": {
+   "kubernetes.core": ">=5.0.0"
+  },
+  "repository": "https://github.com/openshift/community.okd",
+  "documentation": "",
+  "homepage": "",
+  "issues": "https://github.com/openshift/community.okd/issues"
+ },
+ "file_manifest_file": {
+  "name": "FILES.json",
+  "ftype": "file",
+  "chksum_type": "sha256",
+  "chksum_sha256": "66a569c2f9871a84e570fc3a12e9c9c251788b998e2ffbea0b7eec86ff293839",
+  "format": 1
+ },
+ "format": 1
+}

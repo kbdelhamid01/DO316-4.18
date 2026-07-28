@@ -1,0 +1,40 @@
+- name: Remove the 'aap' operator
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+      wait: true
+      wait_sleep: "{{ wait_sleep }}"
+      wait_timeout: "{{ wait_timeout }}"
+
+  vars:
+    operator: "{{ operators['aap'] }}"
+    ns: "{{ operator['namespace'] | default('aap') }}"
+
+  tasks:
+
+    - name: Remove AAP operator subscription
+      kubernetes.core.k8s:
+        state: absent
+        api_version: operators.coreos.com/v1alpha1
+        kind: Subscription
+        name: ansible-automation-platform-operator
+        namespace: "{{ ns }}"
+
+    - name: Remove AAP operator group
+      kubernetes.core.k8s:
+        state: absent
+        api_version: operators.coreos.com/v1
+        kind: OperatorGroup
+        name: aap
+        namespace: "{{ ns }}"
+
+    - name: Remove AAP namespace
+      kubernetes.core.k8s:
+        state: absent
+        kind: Namespace
+        name: "{{ ns }}"

@@ -1,0 +1,6 @@
+# YAML snippet of a liveness probe
+      livenessProbe:
+        tcpSocket:
+          port: 3306
+        initialDelaySeconds: 60
+        periodSeconds: 5

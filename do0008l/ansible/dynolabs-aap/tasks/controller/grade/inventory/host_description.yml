@@ -1,0 +1,43 @@
+---
+- name: Grade host description
+  tags: inventory_hosts
+  vars:
+    the_host_name: "{{ description_item['name'] }}"
+    the_result: >-
+      {{ current_hosts | selectattr('name', '==', the_host_name) |
+      map(attribute='description') }}
+  block:
+    - name: >-
+        Grade description for host: {{ the_host_name }}
+      ansible.builtin.assert:
+        that:
+          - the_result[0] is defined
+          - description_item['description'] == the_result[0]
+        success_msg: >-
+          Expecting the
+          '{{ the_host_name }}' host to have the description
+          '{{ description_item["description"] }}' and got
+          '{{ the_result[0] | default("", true) }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_host_name }}' host to have the description
+          '{{ description_item["description"] }}', but got
+          '{{ the_result[0] | default("", true) }}'.
+      register: grade_host_description
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_host_description['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_host_description['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

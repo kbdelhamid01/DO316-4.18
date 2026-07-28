@@ -1,0 +1,412 @@
+---
+# Check source name
+- name: Inventory source block
+  tags: inventory_source
+  vars:
+    actual: >-
+      {{ current_inventories | selectattr('name', '==', the_inventory_name) |
+      map(attribute='has_inventory_sources') }}
+  block:
+    - name: Grade inventory sources
+      ansible.builtin.assert:
+        that: actual[0] | bool is true
+        success_msg: >-
+          The '{{ the_inventory_name }}' inventory has a source.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_inventory_name }}'
+          inventory does not have an inventory source.
+      register: grade_source
+
+    - name: Update success_summary (inventory has a source)
+      vars:
+        the_success:
+          - "{{ grade_source['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (inventory does not have a source)
+      vars:
+        the_error:
+          - "{{ grade_source['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Inventory source block
+  when:
+    - grade_source is defined
+    - grade_source['failed'] is defined
+    - grade_source['failed'] | bool is false
+  block:
+    - name: Query inventory sources
+      tags: inventory_sources
+      vars:
+        inventory_id: >-
+          {{ current_inventories |
+          selectattr('name', '==', the_inventory_name) |
+          map(attribute='id') }}
+        aap24_api_url: >-
+          https://{{ controller_auth['host'] }}/api/v2/inventories/
+      ansible.builtin.uri:
+        url: >-
+          {{ api['inventories'] | default(aap24_api_url) }}{{
+          inventory_id[0] }}/inventory_sources
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+        validate_certs: false
+      register: query_inventory_sources
+
+    - name: Set inventory sources facts
+      when: query_inventory_sources['json']['results'] | length > 0
+      tags: inventory_sources
+      ansible.builtin.set_fact:
+        current_inventory_sources: >-
+          {{ query_inventory_sources['json']['results'] }}
+
+    - name: Inventory source details block
+      tags: inventory_sources
+      vars:
+        inventory_source_name: "{{ the_inventory['dynamic']['name'] }}"
+        the_inventory_source: >-
+          {{ current_inventory_sources |
+          selectattr('name', '==', inventory_source_name) }}
+      block:
+        - name: >-
+            Fail if the inventory source does not exist:
+            {{ inventory_source_name }}
+          ansible.builtin.assert:
+            that:
+              - the_inventory_source[0] is defined
+              - the_inventory_source | length == 1
+            success_msg: >-
+                The '{{ inventory_source_name }}'
+                inventory source exists.
+            fail_msg: >-
+                {{ fail_mark | default('') }}The '{{ inventory_source_name }}'
+                inventory source does not exist.
+          register: grade_inventory_source_exists
+
+        - name: Update success_summary (inventory source exists)
+          vars:
+            the_success:
+              - "{{ grade_inventory_source_exists['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+        - name: Inventory source description block
+          when: the_inventory['dynamic']['description'] is defined
+          tags: source_description
+          vars:
+            actual: >-
+              {{ current_inventory_sources |
+              selectattr('name', '==', inventory_source_name) |
+              map(attribute='description') }}
+          block:
+            - name: Grade inventory source description
+              ansible.builtin.assert:
+                that: the_inventory['dynamic']['description'] == actual[0]
+                success_msg: >-
+                  Expecting the
+                  '{{ inventory_source_name }}' inventory source to have the
+                  '{{ the_inventory["dynamic"]["description"] }}' description
+                  and got '{{ actual[0] }}'.
+                fail_msg: >-
+                  {{ fail_mark | default('') }}Expecting the
+                  '{{ inventory_source_name }}' inventory source to have the
+                  '{{ the_inventory["dynamic"]["description"] }}' description,
+                  but got '{{ actual[0] }}'.
+              register: grade_source_description
+
+            - name: Update success_summary (correct source description)
+              vars:
+                the_success:
+                  - "{{ grade_source_description['msg'] }}"
+              ansible.builtin.set_fact:
+                success_summary: >-
+                  {{ success_summary + the_success }}
+
+          rescue:
+            - name: Update error_summary (incorrect source description)
+              vars:
+                the_error:
+                  - "{{ grade_source_description['msg'] }}"
+              ansible.builtin.set_fact:
+                error_summary: >-
+                  {{ error_summary + the_error }}
+
+        - name: Inventory source type block
+          tags: source_type
+          vars:
+            actual: >-
+              {{ current_inventory_sources |
+              selectattr('name', '==', inventory_source_name) |
+              map(attribute='source') }}
+            source_type: >-
+              {% if the_inventory['dynamic']['source'] == 'scm' -%}
+                Sourced from a Project
+              {% else -%}
+                {{ the_inventory['dynamic']['source'] }}
+              {%- endif %}
+          block:
+            - name: Grade inventory source type
+              ansible.builtin.assert:
+                that: the_inventory['dynamic']['source'] == actual[0]
+                success_msg: >-
+                  The '{{ inventory_source_name }}' inventory source uses
+                  the '{{ source_type | trim }}' source type.
+                fail_msg: >-
+                  {{ fail_mark | default('') }}Expecting the
+                  '{{ inventory_source_name }}' inventory source to have the
+                  '{{ source_type | trim }}' source type,
+                  but got '{{ actual[0] }}'.
+              register: grade_source_type
+
+            - name: Update success_summary (correct source type)
+              vars:
+                the_success:
+                  - "{{ grade_source_type['msg'] }}"
+              ansible.builtin.set_fact:
+                success_summary: >-
+                  {{ success_summary + the_success }}
+
+          rescue:
+            - name: Update error_summary (incorrect source type)
+              vars:
+                the_error:
+                  - "{{ grade_source_type['msg'] }}"
+              ansible.builtin.set_fact:
+                error_summary: >-
+                  {{ error_summary + the_error }}
+
+        - name: Inventory source project block
+          tags: source_project
+          vars:
+            actual: >-
+              {{ current_inventory_sources |
+              selectattr('name', '==', inventory_source_name) |
+              map(attribute='summary_fields.source_project.name') }}
+          block:
+            - name: Grade inventory source project
+              ansible.builtin.assert:
+                that: the_inventory['dynamic']['source_project'] == actual[0]
+                success_msg: >-
+                  Expecting the
+                  '{{ inventory_source_name }}' inventory source to use the
+                  '{{ the_inventory["dynamic"]["source_project"] }}' project
+                  and got '{{ actual[0] }}'.
+                fail_msg: >-
+                  {{ fail_mark | default('') }}Expecting the
+                  '{{ inventory_source_name }}' inventory source to use the
+                  '{{ the_inventory["dynamic"]["source_project"] }}' project,
+                  but got '{{ actual[0] }}'.
+              register: grade_source_project
+
+            - name: Update success_summary (correct source project)
+              vars:
+                the_success:
+                  - "{{ grade_source_project['msg'] }}"
+              ansible.builtin.set_fact:
+                success_summary: >-
+                  {{ success_summary + the_success }}
+
+          rescue:
+            - name: Update error_summary (incorrect source project)
+              vars:
+                the_error:
+                  - "{{ grade_source_project['msg'] }}"
+              ansible.builtin.set_fact:
+                error_summary: >-
+                  {{ error_summary + the_error }}
+
+        - name: Inventory source path block
+          tags: source_path
+          vars:
+            actual: >-
+              {{ current_inventory_sources |
+              selectattr('name', '==', inventory_source_name) |
+              map(attribute='source_path') }}
+          block:
+            - name: Grade inventory source path
+              ansible.builtin.assert:
+                that: the_inventory['dynamic']['source_path'] == actual[0]
+                success_msg: >-
+                  Expecting the
+                  '{{ inventory_source_name }}' inventory source to use the
+                  '{{ the_inventory["dynamic"]["source_path"] }}'
+                  file and got '{{ actual[0] }}'.
+                fail_msg: >-
+                  {{ fail_mark | default('') }}Expecting the
+                  '{{ inventory_source_name }}' inventory source to use the
+                  '{{ the_inventory["dynamic"]["source_path"] }}'
+                  file, but got '{{ actual[0] }}'.
+              register: grade_source_path
+
+            - name: Update success_summary (correct source path)
+              vars:
+                the_success:
+                  - "{{ grade_source_path['msg'] }}"
+              ansible.builtin.set_fact:
+                success_summary: >-
+                  {{ success_summary + the_success }}
+
+          rescue:
+            - name: Update error_summary (incorrect source path)
+              vars:
+                the_error:
+                  - "{{ grade_source_path['msg'] }}"
+              ansible.builtin.set_fact:
+                error_summary: >-
+                  {{ error_summary + the_error }}
+
+        - name: Include source_options.yml
+          when: >-
+            (the_inventory['dynamic']['overwrite'] is defined) or
+            (the_inventory['dynamic']['overwrite_vars'] is defined) or
+            (the_inventory['dynamic']['update_on_launch'] is defined) or
+            (the_inventory['dynamic']['update_on_project_update'] is defined) or
+            (the_inventory['dynamic']['update_cache_timeout'] is defined)
+          ansible.builtin.include_tasks:
+            file: source_options.yml
+
+        - name: Inventory source sync block
+          tags: source_sync
+          block:
+            - name: Set task_username and task_password
+              ansible.builtin.set_fact:
+                task_username: >-
+                  {{ the_username | default(controller_auth['username']) }}
+                task_password: >-
+                  {{ the_password | default(controller_auth['password']) }}
+
+            - name: Set run_by
+              when:
+                - the_username is defined
+                - the_password is defined
+              ansible.builtin.set_fact:
+                run_by: "lauched by the '{{ the_username }}' user "
+
+            - name: >-
+                Attempt to synchronize inventory source:
+                {{ inventory_source_name }}
+              ansible.controller.inventory_source_update:
+                controller_host: "{{ controller_auth['host'] }}"
+                controller_username: "{{ task_username }}"
+                controller_password: "{{ task_password }}"
+                validate_certs: false
+                name: "{{ inventory_source_name }}"
+                inventory: "{{ the_inventory_name }}"
+                organization: >-
+                  {{ the_inventory['organization'] | default('Default') }}
+                wait: true
+              changed_when: false
+              register: source_sync_attempt
+
+            - name: Grade inventory synchronization
+              ansible.builtin.assert:
+                that: source_sync_attempt['failed'] | bool is false
+                success_msg: >-
+                  Synchronization of the
+                  '{{ inventory_source_name }}'
+                  inventory source {{ run_by | default('') }}succeeds.
+                fail_msg: >-
+                  {{ fail_mark | default('') }}Synchronization of the
+                  '{{ inventory_source_name }}'
+                  inventory source {{ run_by | default('') }}fails.
+              register: grade_source_sync_attempt
+
+            - name: Update success_summary (inventory source can sync)
+              vars:
+                the_success:
+                  - "{{ grade_source_sync_attempt['msg'] }}"
+              ansible.builtin.set_fact:
+                success_summary: >-
+                  {{ success_summary + the_success }}
+
+            - name: Gather facts again (after inventory sync)
+              ansible.builtin.include_tasks:
+                file: tasks/controller/grade/inventory/gather_facts.yml
+
+            - name: Check inventory host groups
+              tags: inventory_host_groups
+              vars:
+                the_inventory_id: >-
+                  {{ current_inventories |
+                  selectattr('name', '==', the_inventory_name) |
+                  map(attribute='id') }}
+                aap24_api_url: >-
+                  https://{{ controller_auth['host'] }}/api/v2/inventories/
+              ansible.builtin.uri:
+                url: >-
+                  {{ api['inventories'] | default(aap24_api_url) }}{{
+                  the_inventory_id[0] }}/groups/
+                method: GET
+                user: "{{ controller_auth['username'] }}"
+                password: "{{ controller_auth['password'] }}"
+                force_basic_auth: true
+                validate_certs: false
+              register: query_inventory_groups
+
+            - name: Include host_group_name.yml
+              when: the_inventory['dynamic']['host_groups'] is defined
+              tags: inventory_host_groups
+              ansible.builtin.include_tasks:
+                file: tasks/controller/grade/inventory/host_group_name.yml
+              loop: "{{ the_inventory['dynamic']['host_groups'] }}"
+              loop_control:
+                loop_var: host_group_item
+                label: >-
+                  Checking the '{{ the_inventory_name }}' inventory for
+                  the '{{ host_group_item["name"] }}' host group.
+
+            - name: Include host_in_inventory_group.yml
+              when: the_inventory['dynamic']['host_groups'] is defined
+              tags: inventory_host_groups
+              ansible.builtin.include_tasks:
+                file: tasks/controller/grade/inventory/host_in_inventory_group.yml
+              loop: >-
+                {{ q('subelements', the_inventory['dynamic']['host_groups'],
+                'hosts') }}
+              loop_control:
+                loop_var: host_group_item
+                label: >-
+                  Checking for the '{{ host_group_item[1] }}' host in
+                  the '{{ host_group_item[0]["name"] }}' host group.
+
+            - name: Include host_in_inventory.yml
+              when: the_inventory['dynamic']['hosts'] is defined
+              tags: inventory_hosts
+              ansible.builtin.include_tasks:
+                file: tasks/controller/grade/inventory/host_in_inventory.yml
+              loop: "{{ the_inventory['dynamic']['hosts'] }}"
+              loop_control:
+                loop_var: host_item
+                label: >-
+                  Checking the '{{ the_inventory_name }}' inventory for
+                  the '{{ host_item["name"] }}' host.
+
+          rescue:
+            - name: Update error_summary (inventory source cannot sync)
+              when:
+                - grade_source_sync_attempt is defined
+                - grade_source_sync_attempt['failed'] is defined
+                - grade_source_sync_attempt['failed'] | bool is true
+              vars:
+                the_error:
+                  - "{{ grade_source_sync_attempt['msg'] }}"
+              ansible.builtin.set_fact:
+                error_summary: >-
+                  {{ error_summary + the_error }}
+
+      rescue:
+        - name: Update error_summary (inventory source does not exist)
+          vars:
+            the_error:
+              - "{{ grade_inventory_source_exists['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}

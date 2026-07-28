@@ -1,0 +1,24 @@
+---
+- name: Set static IP address for 'rhel10-external' in DHCPD
+  hosts: utility
+  gather_facts: false
+
+  vars:
+    file: /etc/dhcp/dhcpd.conf
+
+  tasks:
+    - name: Insert entry to set static IP address for 'rhel10-external'
+      become: true
+      ansible.builtin.lineinfile:
+        backup: true
+        state: present
+        path: "{{ file }}"
+        regexp: '^host rhel10-external'
+        insertafter: 'fixed-address 192.168.51.12; option host-name "master03"; }'
+        line: '                  host rhel10-external { hardware ethernet 00:00:00:00:00:01; fixed-address 192.168.51.15; option host-name "rhel10-external"; }'
+
+    - name: Restart dhcpd
+      become: true
+      ansible.builtin.service:
+        name: dhcpd.service
+        state: restarted

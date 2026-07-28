@@ -1,0 +1,138 @@
+---
+- name: Add network interface by using the bridge
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+
+  tasks:
+
+    - name: Wait for virtual machine IPs to be populated
+      kubernetes.core.k8s_info:
+        api_version: kubevirt.io/v1
+        kind: VirtualMachineInstance
+        name: "{{ vm_name }}"
+        namespace: "{{ ns }}"
+      register: vmi
+      retries: 60
+      delay: 10
+      until: (vmi.resources[0].status.interfaces[0]['ipAddress'] | default('')) | length > 0
+
+    - name: Add ens4 bridge interface via patch
+      kubernetes.core.k8s:
+        state: patched
+        definition:
+          apiVersion: kubevirt.io/v1
+          kind: VirtualMachine
+          metadata:
+            name: "{{ vm_name }}"
+            namespace: "{{ ns }}"
+          spec:
+            instancetype:
+              name: u1.medium
+            preference:
+              name: rhel.9
+            template:
+              spec:
+                domain:
+                  devices:
+                    interfaces:
+                      - name: default
+                        masquerade: {}
+                        model: virtio
+                      - name: ens4
+                        bridge: {}
+                        model: virtio
+                networks:
+                  - name: default
+                    pod: {}
+                  - name: ens4
+                    multus:
+                      networkName: br0-network
+      when: mode|lower == 'add'
+
+    - name: Add ens4 bridge interface via patch
+      kubernetes.core.k8s:
+        state: patched
+        definition:
+          apiVersion: kubevirt.io/v1
+          kind: VirtualMachine
+          metadata:
+            name: "{{ vm_name }}"
+            namespace: "{{ ns }}"
+          spec:
+            instancetype:
+              name: u1.medium
+            preference:
+              name: rhel.9
+            template:
+              spec:
+                domain:
+                  devices:
+                    interfaces:
+                      - name: default
+                        masquerade: {}
+                      - name: ens4
+                        state: absent
+                        bridge: {}
+                        model: virtio
+                networks:
+                  - name: default
+                    pod: {}
+                  - name: ens4
+                    multus:
+                      networkName: br0-network
+      when: mode|lower == 'remove'
+
+    - name: Trigger live migration to apply changes
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: kubevirt.io/v1
+          kind: VirtualMachineInstanceMigration
+          metadata:
+            generateName: "{{ vm_name }}-migration-"
+            namespace: "{{ ns }}"
+          spec:
+            vmiName: "{{ vm_name }}"
+
+    - name: Wait for migration to complete
+      kubernetes.core.k8s_info:
+        api_version: kubevirt.io/v1
+        kind: VirtualMachineInstanceMigration
+        namespace: "{{ ns }}"
+      register: migrations
+      until: migrations.resources | selectattr('status.phase','equalto','Succeeded') | list | length > 0
+      retries: 60
+      delay: 10
+
+    - name: Wait for virtual machine IPs in the second interface to be populated
+      kubernetes.core.k8s_info:
+        api_version: kubevirt.io/v1
+        kind: VirtualMachineInstance
+        name: "{{ vm_name }}"
+        namespace: "{{ ns }}"
+      register: vmi
+      retries: 60
+      delay: 10
+      until: (vmi.resources[0].status.interfaces[1]['ipAddress'] | default('')) | length > 0
+      when: mode|lower == 'add'
+
+    - name: Get VM IP address
+      ansible.builtin.set_fact:
+        vm_ip: "{{ vmi.resources[0].status.interfaces[1].ipAddress }}"
+      when: mode|lower == 'add'
+
+    - name: Wait for SSH service to be available on the VM
+      ansible.builtin.wait_for:
+        host: "{{ vm_ip }}"
+        port: 22
+        state: started
+        delay: 10
+        timeout: 300
+      delegate_to: utility
+      when: mode|lower == 'add'

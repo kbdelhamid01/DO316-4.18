@@ -1,0 +1,40 @@
+---
+- name: Block user email
+  tags: email
+  vars:
+    actual: >-
+      {{ current_users |
+      selectattr('username', '==', the_user_name) |
+      map(attribute='email') }}
+  block:
+    - name: Grade user email
+      ansible.builtin.assert:
+        that: the_user['email'] | lower == actual[0] | lower
+        success_msg: >-
+          Expecting the email address
+          for the '{{ the_user_name }}' user to be
+          '{{ the_user["email"] }}' and got
+          '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the email address
+          for the '{{ the_user_name }}' user to be
+          '{{ the_user["email"] }}', but got
+          '{{ actual[0] }}'.
+      register: grade_user_email
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_user_email['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_user_email['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

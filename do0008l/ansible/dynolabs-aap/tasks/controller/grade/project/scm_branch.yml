@@ -1,0 +1,38 @@
+---
+- name: SCM branch block
+  tags: scm_branch
+  vars:
+    actual: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='scm_branch') }}
+  block:
+    - name: Grade project source control branch
+      ansible.builtin.assert:
+        that: the_project['scm_branch'] == actual[0]
+        success_msg: >-
+          Expecting the '{{ the_project_name }}' project to use the
+          '{{ the_project["scm_branch"] }}' source control branch
+          and got '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ the_project_name }}'
+          project to use the '{{ the_project["scm_branch"] }}' source control
+          branch, but got '{{ actual[0] }}'.
+      register: grade_scm_branch
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_scm_branch['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_scm_branch['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

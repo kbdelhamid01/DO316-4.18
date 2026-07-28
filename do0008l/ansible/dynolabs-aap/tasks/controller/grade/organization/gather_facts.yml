@@ -1,0 +1,21 @@
+---
+- name: Query for organizations
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/organizations/
+  ansible.builtin.uri:
+    url: "{{ api['organizations'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_organizations
+  tags: always
+
+- name: Set organization facts
+  ansible.builtin.set_fact:
+    current_organizations: >-
+      {{ query_organizations['json']['results'] }}
+  when: query_organizations['json']['results'] | length > 0
+  tags: always

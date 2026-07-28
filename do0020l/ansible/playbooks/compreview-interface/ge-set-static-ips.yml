@@ -1,0 +1,34 @@
+---
+- name: Set static IP address for VMs in DHCPD
+  hosts: utility
+  gather_facts: false
+
+  vars:
+    file: /etc/dhcp/dhcpd.conf
+
+  tasks:
+    - name: Insert entry to set static IP address for 'client-sdn'
+      become: true
+      ansible.builtin.lineinfile:
+        backup: true
+        state: present
+        path: "{{ file }}"
+        regexp: '^host client-sdn'
+        insertafter: 'fixed-address 192.168.51.12; option host-name "master03"; }'
+        line: '                  host client-sdn { hardware ethernet 00:00:00:00:00:01; fixed-address 192.168.51.15; option host-name "client-sdn"; }'
+
+    - name: Insert entry to set static IP address for 'http-sdn'
+      become: true
+      ansible.builtin.lineinfile:
+        backup: true
+        state: present
+        path: "{{ file }}"
+        regexp: '^host http-sdn'
+        insertafter: 'fixed-address 192.168.51.15; option host-name "client-sdn"; }'
+        line: '                  host db-sdn { hardware ethernet 00:00:00:00:00:02; fixed-address 192.168.51.16; option host-name "db-sdn"; }'
+
+    - name: Restart dhcpd
+      become: true
+      ansible.builtin.service:
+        name: dhcpd.service
+        state: restarted

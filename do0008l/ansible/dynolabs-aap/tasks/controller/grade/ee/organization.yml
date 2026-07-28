@@ -1,0 +1,44 @@
+---
+- name: Block automation execution environment organization
+  tags: organization
+  vars:
+    actual_ee: >-
+      {{ current_ees | selectattr('name', '==', the_ee_name) | first }}
+    org_name: >-
+      {% if actual_ee['summary_fields']['organization'] is defined -%}
+        {{ actual_ee['summary_fields']['organization']['name'] }}
+      {%- endif %}
+  block:
+    - name: Grade automation execution environment organization
+      ansible.builtin.assert:
+        that:
+          - actual_ee['summary_fields']['organization'] is defined
+          - org_name == the_ee['organization']
+        success_msg: >-
+          Expecting the
+          '{{ the_ee_name }}' automation execution environment to belong
+          to the '{{ the_ee["organization"] }}' organization
+          and got '{{ org_name}}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_ee_name }}' automation execution environment to belong
+          to the '{{ the_ee["organization"] }}' organization,
+          but got '{{ org_name}}'.
+      register: grade_ee_organization
+
+    - name: Update success summary (correct organization defined)
+      vars:
+        the_success:
+          - "{{ grade_ee_organization['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error summary (incorrect organization defined)
+      vars:
+        the_error:
+          - "{{ grade_ee_organization['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

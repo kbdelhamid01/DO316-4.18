@@ -1,0 +1,82 @@
+---
+- name: >-
+    Add job template: {{ job_template['name'] }}
+  ansible.controller.job_template:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ job_template['name'] }}"
+    description: "{{ job_template['description'] | default(omit) }}"
+    job_type: "{{ job_template['job_type'] | default('run') }}"
+    inventory: "{{ job_template['inventory'] | default(omit) }}"
+    ask_inventory_on_launch: >-
+      {{ job_template['ask_inventory_on_launch'] | default(omit) }}
+    project: "{{ job_template['project'] }}"
+    execution_environment: >-
+      {{ job_template['execution_environment'] | default(omit) }}
+    playbook: "{{ job_template['playbook'] }}"
+    credentials: "{{ job_template['credentials'] | default(omit) }}"
+    labels: "{{ job_template['labels'] | default(omit) }}"
+    extra_vars: "{{ job_template['extra_vars'] | default(omit) }}"
+    forks: "{{ job_template['forks'] | default(omit) }}"
+    limit: "{{ job_template['limit'] | default(omit) }}"
+    ask_limit_on_launch: >-
+      {{ job_template['ask_limit_on_launch'] | default(omit) }}
+    ask_variables_on_launch: >-
+      {{ job_template['ask_variables_on_launch'] | default(omit) }}
+    verbosity: "{{ job_template['verbosity'] | default('0') }}"
+    job_slice_count: "{{ job_template['job_slice_count'] | default('1') }}"
+    timeout: "{{ job_template['timeout'] | default(omit) }}"
+    ask_diff_mode_on_launch: >-
+      {{ job_template['ask_diff_mode_on_launch'] | default(omit) }}
+    instance_groups: "{{ job_template['instance_groups'] | default(omit) }}"
+    job_tabs: "{{ job_template['job_tabs'] | default(omit) }}"
+    skip_tags: "{{ job_template['skip_tags'] | default(omit) }}"
+    become_enabled: "{{ job_template['become_enabled'] | default(omit) }}"
+    host_config_key: "{{ job_template['host_config_key'] | default(omit) }}"
+    allow_simultaneous: >-
+      {{ job_template['allow_simultaneous'] | default(omit) }}
+    use_fact_cache: "{{ job_template['use_fact_cache'] | default(omit) }}"
+    survey_enabled: "{{ job_template['survey_enabled'] | default(omit) }}"
+    survey_spec: "{{ job_template['survey_spec'] | default(omit) }}"
+    start_at_task: "{{ job_template['start_at_task'] | default(omit) }}"
+    scm_branch: "{{ job_template['scm_branch'] | default(omit) }}"
+    ask_scm_branch_on_launch: >-
+      {{ job_template['ask_scm_branch_on_launch'] | default(omit) }}
+    notification_templates_started: >-
+      {{ job_template['notification_templates_started'] | default(omit) }}
+    notification_templates_success: >-
+      {{ job_template['notification_templates_success'] | default(omit) }}
+    notification_templates_error: >-
+      {{ job_template['notification_templates_error'] | default(omit) }}
+    webhook_service: "{{ job_template['webhook_service'] | default(omit) }}"
+    state: present
+  register: add_resource
+
+- name: Set defined_resource and the_object
+  ansible.builtin.set_fact:
+    defined_resource: "{{ job_template }}"
+    the_object: on the '{{ job_template["name"] }}' job template
+
+- name: >-
+    Assign user role: {{ defined_resource['name'] }}
+  when: defined_resource['user_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["user"] }}' user
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['user_roles'] }}"
+  loop_control:
+    loop_var: role_item
+
+- name: >-
+    Assign team role: {{ defined_resource['name'] }}
+  when: defined_resource['team_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["team"] }}' team
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['team_roles'] }}"
+  loop_control:
+    loop_var: role_item

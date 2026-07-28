@@ -1,0 +1,45 @@
+---
+- name: Source control URL block
+  tags: scm_url
+  vars:
+    actual: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='scm_url') }}
+    url_without_dot_git: >-
+      {{ the_project['scm_url'] | regex_replace('.git$') }}
+    url_with_dot_git: >-
+      {{ url_without_dot_git | regex_replace('$', '.git') }}
+    alternative_urls:
+      - "{{ url_without_dot_git }}"
+      - "{{ url_with_dot_git }}"
+  block:
+    - name: Grade project source control URL
+      ansible.builtin.assert:
+        that: actual[0] in alternative_urls
+        success_msg: >-
+          Expecting the '{{ the_project_name }}' project to use the
+          '{{ the_project["scm_url"] }}' source control URL
+          and got '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ the_project_name }}'
+          project to use the '{{ the_project["scm_url"] }}' source control URL,
+          but got '{{ actual[0] }}'.
+      register: grade_scm_url
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_scm_url['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_scm_url['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

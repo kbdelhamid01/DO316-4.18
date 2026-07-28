@@ -1,0 +1,15 @@
+---
+- name: Loop through each node (using defined schema)
+  when: the_wf_job_template['schema'] is defined
+  tags: wf_job_template_visualizer
+  ansible.builtin.include_tasks: node_schema.yml
+  loop: "{{ the_wf_job_template['schema'] }}"
+
+- name: Loop through each node (using defined nodes)
+  when: the_wf_job_template['nodes'] is defined
+  tags: wf_job_template_visualizer
+  ansible.builtin.include_tasks:
+    file: node.yml
+  loop: "{{ the_wf_job_template['nodes'] }}"
+  loop_control:
+    loop_var: node_item

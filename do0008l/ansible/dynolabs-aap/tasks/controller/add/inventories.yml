@@ -1,0 +1,82 @@
+---
+- name: >-
+    Add inventory: {{ inventory['name'] }}
+  ansible.controller.inventory:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ inventory['name'] }}"
+    description: "{{ inventory['description'] | default(omit) }}"
+    organization: "{{ inventory['organization'] | default('Default') }}"
+    variables: "{{ inventory['variables'] | default(omit) }}"
+    instance_groups: "{{ inventory['instance_groups'] | default(omit) }}"
+    kind: "{{ inventory['kind'] | default(omit) }}"
+    host_filter: "{{ inventory['host_filter'] | default(omit) }}"
+    state: present
+  register: add_resource
+
+- name: Add host to inventory
+  when: inventory['hosts'] is defined
+  ansible.controller.host:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ host_item['name'] }}"
+    description: "{{ host_item['description'] | default(omit) }}"
+    variables: "{{ host_item['variables'] | default(omit) }}"
+    inventory: "{{ inventory['name'] }}"
+    enabled: "{{ host_item['enabled'] | default(true) }}"
+    state: present
+  loop: "{{ inventory['hosts'] }}"
+  loop_control:
+    loop_var: host_item
+    label: >-
+        Adding host to inventory: {{ host_item['name'] }}
+
+- name: Add host group to inventory
+  when: inventory['host_groups'] is defined
+  ansible.controller.group:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ host_group_item['name'] }}"
+    description: "{{ host_group_item['description'] | default(omit) }}"
+    variables: "{{ host_group_item['variables'] | default(omit) }}"
+    hosts: "{{ host_group_item['hosts'] }}"
+    inventory: "{{ inventory['name'] }}"
+    state: present
+  loop: "{{ inventory['host_groups'] }}"
+  loop_control:
+    loop_var: host_group_item
+    label: >-
+        Adding host group to inventory: {{ host_group_item['name'] }}
+
+- name: Set defined_resource and the_object
+  ansible.builtin.set_fact:
+    defined_resource: "{{ inventory }}"
+    the_object: on the '{{ inventory["name"] }}' inventory
+
+- name: >-
+    Assign user role: {{ defined_resource['name'] }}
+  when: defined_resource['user_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["user"] }}' user
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['user_roles'] }}"
+  loop_control:
+    loop_var: role_item
+
+- name: >-
+    Assign team role: {{ defined_resource['name'] }}
+  when: defined_resource['team_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["team"] }}' team
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['team_roles'] }}"
+  loop_control:
+    loop_var: role_item

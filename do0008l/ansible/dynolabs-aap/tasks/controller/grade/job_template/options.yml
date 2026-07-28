@@ -1,0 +1,98 @@
+---
+- name: Enable fact storage block
+  when: the_job_template['use_fact_cache'] is defined
+  tags: job_template_options
+  vars:
+    actual: >-
+      {{ current_job_templates |
+      selectattr('name', '==', the_job_template_name) |
+      map(attribute='use_fact_cache') }}
+    expected: >-
+      {{ the_job_template['use_fact_cache'] }}
+  block:
+    - name: Grade job template option (enable fact storage)
+      ansible.builtin.assert:
+        that: expected | bool == actual[0] | bool
+        success_msg: >-
+          Expecting the
+          '{{ the_job_template_name }}' job template
+          to define '{{ expected | bool }}' for the 'Enable Fact Storage'
+          option and got '{{ actual[0] | bool }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_job_template_name }}' job template
+          to define '{{ expected | bool }}' for the 'Enable Fact Storage'
+          option, but got '{{ actual[0] | bool }}'.
+      register: grade_option_use_fact_cache
+
+    - name: >-
+        Update success_summary (correct value for enable fact storage option)
+      vars:
+        the_success:
+          - "{{ grade_option_use_fact_cache['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: >-
+        Update error_summary (incorrect value for enable fact storage option)
+      vars:
+        the_error:
+          - "{{ grade_option_use_fact_cache['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Limit block
+  when: the_job_template['limit'] is defined
+  tags: job_template_options
+  vars:
+    comma: ','
+    space: ' '
+    limit_string: >-
+      {{ current_job_templates |
+      selectattr('name', '==', the_job_template_name) |
+      map(attribute='limit') }}
+    actual_list: >-
+      {{ limit_string[0] |
+      regex_replace(space) |
+      split(comma) }}
+    expected_list: >-
+      {{ the_job_template['limit'] | split(comma) }}
+    limit_differences: >-
+      {{ expected_list | symmetric_difference(actual_list) }}
+  block:
+    - name: Grade job template limit
+      ansible.builtin.assert:
+        that: limit_differences | length == 0
+        success_msg: >-
+          Expecting the
+          '{{ the_job_template_name }}' job template
+          to define the {{ expected_list }} limit and got
+          {{ actual_list }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_job_template_name }}' job template
+          to define the {{ expected_list }} limit, but got
+          {{ actual_list }}.
+      register: grade_limit
+
+    - name: >-
+        Update success_summary (correct limit)
+      vars:
+        the_success:
+          - "{{ grade_limit['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: >-
+        Update error_summary (incorrect limit)
+      vars:
+        the_error:
+          - "{{ grade_limit['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

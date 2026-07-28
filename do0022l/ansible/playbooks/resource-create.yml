@@ -1,0 +1,24 @@
+---
+- name: Create resources from YAML manifest
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+
+  vars:
+    # NOTE: You have to provide this variable
+    # resource_file: 'resources.yaml'
+
+  tasks:
+
+    - name: Create resources from YAML manifest
+      kubernetes.core.k8s:
+        state: present
+        definition: "{{ resources }}"
+      register: yaml_resources
+      vars:
+        resources: "{{ q('ansible.builtin.file', resource_file) | from_yaml_all }}"

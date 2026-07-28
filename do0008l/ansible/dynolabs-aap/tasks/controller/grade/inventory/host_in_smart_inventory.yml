@@ -1,0 +1,43 @@
+---
+- name: Grade host in inventory block
+  tags:
+    - inventory_hosts
+    - smart
+  vars:
+    the_host_name: "{{ host_item['name'] }}"
+    inventory_hosts: >-
+      {{ current_smart_hosts |
+      map(attribute='name') }}
+  block:
+    - name: >-
+        Grade host in smart inventory: {{ the_host_name }}
+      ansible.builtin.assert:
+        that: the_host_name in inventory_hosts
+        success_msg: >-
+          The '{{ the_host_name }}' host
+          is in the '{{ the_inventory_name }}' smart inventory.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_host_name }}' host
+          is not in the '{{ the_inventory_name }}' smart inventory.
+      register: grade_host_in_smart_inventory
+
+    - name: Update success_summary (host exists in smart inventory)
+      vars:
+        the_success:
+          - "{{ grade_host_in_smart_inventory['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (host does not exist in smart inventory)
+      when:
+        - grade_host_in_smart_inventory is defined
+        - grade_host_in_smart_inventory['failed'] is defined
+        - grade_host_in_smart_inventory['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_host_in_smart_inventory['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

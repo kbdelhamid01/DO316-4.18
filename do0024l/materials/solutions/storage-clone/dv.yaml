@@ -1,0 +1,15 @@
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: golden-root-clone1
+  namespace: storage-clone
+spec:
+  source:
+    pvc:
+      namespace: storage-clone
+      name: golden-rhel-volume
+  storage:
+    resources:
+      requests:
+        storage: 10Gi
+    storageClassName: ocs-external-storagecluster-ceph-rbd-virtualization

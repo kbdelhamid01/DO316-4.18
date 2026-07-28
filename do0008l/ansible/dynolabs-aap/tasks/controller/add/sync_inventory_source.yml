@@ -1,0 +1,11 @@
+---
+- name: >-
+    Synchronize inventory source: {{ inventory['dynamic']['name'] }}
+  ansible.controller.inventory_source_update:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ inventory['dynamic']['name'] }}"
+    inventory: "{{ inventory['name'] }}"
+    organization: "{{ inventory['organization'] | default('Default') }}"

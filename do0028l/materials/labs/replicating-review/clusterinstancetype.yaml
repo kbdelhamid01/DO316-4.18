@@ -1,0 +1,10 @@
+apiVersion: instancetype.kubevirt.io/v1beta1
+kind: VirtualMachineClusterInstancetype
+metadata:
+  creationTimestamp: null
+  name: CHANGE_ME
+spec:
+  cpu:
+    guest: CHANGE_ME
+  memory:
+    guest: CHANGE_ME

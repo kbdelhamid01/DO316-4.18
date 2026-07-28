@@ -1,0 +1,23 @@
+---
+# https://docs.ansible.com/ansible/latest/collections/kubernetes/core/k8s_module.html
+# https://docs.ansible.com/ansible/latest/collections/kubernetes/core/k8s_info_module.html
+
+- name: Delete project and namespace
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+      wait: true
+      wait_sleep: "{{ wait_sleep }}"
+      wait_timeout: "{{ wait_timeout }}"
+
+  # vars:
+  #   ns: my-namespace
+
+  roles:
+    - role: project-namespace-delete
+      # ns: my-namespace

@@ -1,0 +1,63 @@
+---
+- name: Get the information about AAP controller
+  ansible.builtin.import_playbook: ../playbooks/controller_ocp_auth.yml
+
+- name: Download or remove resources for automation hub
+  hosts: workstation
+  gather_facts: false
+  tasks:
+
+    - name: Remove the hub token credential
+      ansible.controller.credential:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        name: "hub token"
+        organization: Default
+        credential_type: "Ansible Galaxy/Automation Hub API Token"
+        state: absent
+
+    - name: Remove the hub registry credential
+      ansible.controller.credential:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        name: "hub registry"
+        organization: Default
+        credential_type: "Container Registry"
+        state: absent
+
+    - name: Remove the execution environment
+      ansible.controller.execution_environment:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        name: my-ee-supported-rhel9
+        image: aap-hub-aap.apps.ocp4.example.com/ansible-automation-platform-26/ee-supported-rhel9
+        state: absent
+
+    - name: Remove the collection
+      ansible.hub.ah_collection:
+        ah_host: "{{ controller_auth['host'] }}"
+        ah_username: "{{ controller_auth['username'] }}"
+        ah_password: "{{ controller_auth['password'] }}"
+        namespace: ovirt
+        name: ovirt
+        version: 3.2.2
+        state: absent
+
+    - name: Remove the namespace
+      ansible.hub.ah_namespace:
+        ah_host: "{{ controller_auth['host'] }}"
+        ah_username: "{{ controller_auth['username'] }}"
+        ah_password: "{{ controller_auth['password'] }}"
+        name: ovirt
+        state: absent
+
+    - name: Remove the execution environment
+      ansible.hub.ah_ee_repository:
+        ah_host: "{{ controller_auth['host'] }}"
+        ah_username: "{{ controller_auth['username'] }}"
+        ah_password: "{{ controller_auth['password'] }}"
+        name: ansible-automation-platform-26/ee-supported-rhel9
+        state: absent

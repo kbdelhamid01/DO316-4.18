@@ -1,0 +1,49 @@
+---
+- name: Get authentication information for AAP in OCP
+  hosts: workstation
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ user_kubeconfig_workstation['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+      wait: true
+      wait_sleep: "{{ wait_sleep }}"
+      wait_timeout: "{{ wait_timeout }}"
+
+  vars:
+    operator: "{{ operators['aap'] }}"
+    ns: "{{ operator['namespace'] | default('aap') }}"
+    label_selector: "{{ operator['label_selector'] }}"
+
+  tasks:
+
+    - name: Set ansible_python_interpreter
+      when: workstation_dynolabs_python is defined
+      ansible.builtin.set_fact:
+        ansible_python_interpreter: "{{ workstation_dynolabs_python }}"
+
+    - name: Get AAP Web UI URL
+      kubernetes.core.k8s_info:
+        kind: Route
+        wait: false
+        namespace: "{{ ns }}"
+        name: aap
+      register: route_aap
+
+    - name: Get the password for controller AAP
+      kubernetes.core.k8s_info:
+        kind: Secret
+        namespace: "{{ ns }}"
+        wait: false
+        name: aap-admin-password
+      register: controller_admin_password
+
+    - name: Set fact with the URL and password required by rht_dynolabs_aap
+      ansible.builtin.set_fact:
+        controller_auth:
+          username: admin
+          password: "{{ controller_admin_password['resources'][0]['data']['password'] | b64decode }}"
+          host: "{{ route_aap['resources'][0]['spec']['host'] }}"
+          username_password: "admin:{{ controller_admin_password['resources'][0]['data']['password'] | b64decode }}"

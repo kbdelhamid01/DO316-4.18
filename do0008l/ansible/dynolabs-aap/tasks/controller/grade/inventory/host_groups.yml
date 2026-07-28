@@ -1,0 +1,42 @@
+---
+- name: Check inventory host groups
+  tags: inventory_host_groups
+  vars:
+    the_inventory_id: >-
+      {{ current_inventories | selectattr('name', '==', the_inventory_name) |
+      map(attribute='id') }}
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/inventories/
+  ansible.builtin.uri:
+    url: >-
+      {{ api['inventories'] | default(aap24_api_url) }}{{
+      the_inventory_id[0] }}/groups/
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_inventory_groups
+
+- name: Include host_group_name.yml
+  tags: inventory_host_groups
+  ansible.builtin.include_tasks:
+    file: host_group_name.yml
+  loop: "{{ the_inventory['host_groups'] }}"
+  loop_control:
+    loop_var: host_group_item
+    label: >-
+      Checking the '{{ the_inventory_name }}' inventory for the
+      '{{ host_group_item["name"] }}' host group.
+
+- name: Include host_group_description.yml
+  when: host_group_description_item['description'] is defined
+  tags: inventory_host_groups
+  ansible.builtin.include_tasks:
+    file: host_group_description.yml
+  loop: "{{ the_inventory['host_groups'] }}"
+  loop_control:
+    loop_var: host_group_description_item
+    label: >-
+      Checking the description for the
+      '{{ host_group_description_item["name"] }}' host group.

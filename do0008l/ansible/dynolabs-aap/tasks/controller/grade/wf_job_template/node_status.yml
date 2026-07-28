@@ -1,0 +1,138 @@
+---
+- name: Set facts block
+  tags: launch_wf_job
+  block:
+    - name: Set job node facts
+      ansible.builtin.set_fact:
+        node_alias: "{{ job_node_item['identifier'] | default(omit) }}"
+        node_name: "{{ job_node_item['unified_job_template']['name'] }}"
+        node_expected_status: "{{ job_node_item['expected_status'] }}"
+
+    - name: Set node_using_name fact
+      ansible.builtin.set_fact:
+        node_using_name: >-
+          {{ current_wf_job_nodes |
+          selectattr('summary_fields.unified_job_template.name',
+          '==', node_name) }}
+
+    - name: Set node_using_alias fact
+      ansible.builtin.set_fact:
+        node_using_alias: >-
+          {{ current_wf_job_nodes |
+          selectattr('identifier', '==', node_alias) }}
+
+    - name: Fail if node not found using '{{ node_name }}' or '{{ node_alias }}'
+      ansible.builtin.assert:
+        that: >-
+          (node_using_name[0] is defined)
+          or
+          (node_using_alias[0] is defined)
+        fail_msg: >-
+          {{ fail_mark | default('') }}Unable to find a node that uses
+          either the '{{ node_name }}' name or the '{{ node_alias }}' alias.
+      register: node_found
+
+    - name: Display node found success
+      ansible.builtin.debug:
+        msg: >-
+          A node was found using either the '{{ node_name }}' name
+          or the '{{ node_alias }}' alias.
+
+    - name: Set current_job_node (using '{{ node_name }}')
+      when:
+        - node_using_name[0] is defined
+        - node_using_alias[0] is not defined
+      ansible.builtin.set_fact:
+        current_job_node: "{{ node_using_name[0] }}"
+        current_job_node_name: "{{ node_name }}"
+
+    - name: Set current_job_node (using '{{ node_alias }}')
+      when: >-
+        (node_using_name[0] is not defined and node_using_alias[0] is defined)
+        or
+        (node_using_name[0] is defined and node_using_alias[0] is defined)
+      ansible.builtin.set_fact:
+        current_job_node: "{{ node_using_alias[0] }}"
+        current_job_node_name: "{{ node_alias }}"
+
+  rescue:
+    - name: Update error_summary (node not found)
+      when:
+        - node_found is defined
+        - node_found['failed'] is defined
+        - node_found['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ node_found['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Node status block (node runs)
+  tags: launch_wf_job
+  when:
+    - node_found is defined
+    - node_found['failed'] is defined
+    - node_found['failed'] | bool == false
+    - node_expected_status != "does not run"
+    - current_job_node['summary_fields']['job'] is defined
+  vars:
+    actual: "{{ current_job_node['summary_fields']['job']['status'] }}"
+  block:
+    - name: Grade job node status
+      ansible.builtin.assert:
+        that: actual == node_expected_status
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ current_job_node_name }}' job node to have the
+          '{{ node_expected_status }}' status, but got '{{ actual }}'.
+      register: grade_wf_job_node_status
+
+    - name: Display job node status success
+      ansible.builtin.debug:
+        msg: >-
+          Expecting the
+          '{{ current_job_node_name }}' job node to have the
+          '{{ node_expected_status }}' status and got '{{ actual }}'.
+
+  rescue:
+    - name: Update error_summary (incorrect job node status)
+      vars:
+        the_error:
+          - "{{ grade_wf_job_node_status['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Node status block (node does not run)
+  tags: launch_wf_job
+  when:
+    - node_found is defined
+    - node_found['failed'] is defined
+    - node_found['failed'] | bool == false
+    - node_expected_status == "does not run"
+  block:
+    - name: Grade job node status (node does not run)
+      ansible.builtin.assert:
+        that:
+          - current_job_node['summary_fields']['job'] is not defined
+          - current_job_node['summary_fields']['job']['status'] is not defined
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting that the
+          '{{ current_job_node_name }}' job node does not run,
+          but it did run.
+      register: grade_wf_job_node_did_not_run_status
+
+    - name: Display job node did not run status success
+      ansible.builtin.debug:
+        msg: >-
+          The '{{ current_job_node_name }}' job node did not run.
+
+  rescue:
+    - name: Update error_summary (job node ran when it should not have run)
+      vars:
+        the_error:
+          - "{{ grade_wf_job_node_did_not_run_status['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

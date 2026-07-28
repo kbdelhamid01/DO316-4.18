@@ -1,0 +1,390 @@
+{
+ "files": [
+  {
+   "name": ".",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "docs",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "docs/CHANGELOG.rst",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "b10defb5a57d97cad9c3f1cdcba0ada718ad008f247c3d1fe7bcdf0ac5d9ccfa",
+   "format": 1
+  },
+  {
+   "name": "docs/docsite",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "docs/docsite/links.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "f87eeae747030dd3b96a73e62a66701b8761c9970d69908a51883a9007525bcd",
+   "format": 1
+  },
+  {
+   "name": "docs/index.rst",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "149ae4bc5132efefaf6ce3cf906e502e0911e4fe19e31af7fd3481e03ff06c8b",
+   "format": 1
+  },
+  {
+   "name": "docs/releasing.md",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "3e7253741227bc9b2be9e08fd77db000a125ce0d282ce5b2eb7be68c1106bae0",
+   "format": 1
+  },
+  {
+   "name": "docs/CHANGELOG.md",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "95b1cf7b873e6d98018b6ed2b12440a156bddf49b14c661328cdd707d7d8af64",
+   "format": 1
+  },
+  {
+   "name": "meta",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "meta/runtime.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "4833e2900333e7a035d7e0f63f6d55777c2697476ee0a2f9bfcf250167c7571d",
+   "format": 1
+  },
+  {
+   "name": "plugins",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "plugins/doc_fragments",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "plugins/doc_fragments/__init__.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "format": 1
+  },
+  {
+   "name": "plugins/doc_fragments/k8s_auth_options.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "f42ae4b327ac18d17fbacaf390f6714c42a091dbf28d7884a658fa5eb0b8b3d6",
+   "format": 1
+  },
+  {
+   "name": "plugins/doc_fragments/k8s_delete_options.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "863c8653ef3de4a3b296f00d5ae06e9cd301ba15eb9d290c7f118d4d38551590",
+   "format": 1
+  },
+  {
+   "name": "plugins/doc_fragments/k8s_state_options.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "cb424876b74b3f94cb6c585347c0ea2ffa55adc301470e1fca79d2c09ea3af9a",
+   "format": 1
+  },
+  {
+   "name": "plugins/inventory",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "plugins/inventory/kubevirt.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "96dc6c926a5677e7d50f64f4710ec4e36614d4e9d9ebcd58cecfdeedd25df1ad",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/kubevirt_vm.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "698982bf01fe26e117d1c34dc713b2c4df08c6536dc339c45722d0f7e474214d",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/kubevirt_vm_info.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "899bde22a027bcc0cbb9b55efab27e8f27b1837048e0d2444df42bc8b5dca3e3",
+   "format": 1
+  },
+  {
+   "name": "tests",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/integration",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/inventory_kubevirt",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/inventory_kubevirt/cleanup.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "e35aa43d27d8261ffad617b61f55f7283c66d190ede274c291c92823f05db4cf",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/inventory_kubevirt/playbook.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "34bf0cedb58c1034192b28b3db64c3461848e880507735f123a14f44077d0739",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/inventory_kubevirt/runme.sh",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "c44551d5d11a9d89588ff1e3724c6bed930345d627d3a4ea5e7b90d6a9bcdc37",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/inventory_kubevirt/test.kubevirt.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "25d64a349be8a24b2316e824a8174347e8212abbb432aa31d82957a5b70013af",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/inventory_kubevirt/test.label.kubevirt.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "0bd147bc2490e11b4fe2483ac60b0cd9fa8e93c512f3de73ab7a47aa158e8d58",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/inventory_kubevirt/test.net.kubevirt.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "f464db45db9d58e5a7249406a72e3269f4f1ccefd566ab958ffa18615d626be9",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/inventory_kubevirt/verify.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "d3ccd5f0d37efcd4797a42457b1c6609c9e48193da4c1a286a1de6727a817b60",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/kubevirt_vm",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/kubevirt_vm/playbook.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "37e820c8571a98f9374e61e0828819443873f9b659f6f567b7181a20ced8d4c5",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/kubevirt_vm/runme.sh",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "e002154367cf937e3166f0d3534b241f6b403fa867b33505736ef0e172794488",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/kubevirt_vm/test.kubevirt.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "e2f57c896283e64a23a0895c995a015554d194c5f9b2e65ceab21013e6d86074",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/kubevirt_vm/verify.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "b05728856be8d5c655f4f701f1340125a09859bf2c739ccbb8e8c857c7970642",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/kubevirt_vm_info",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/kubevirt_vm_info/playbook.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "85fa2023f40686c2769bd7543af8ab1fbb83d3f4422682c4d1f15a7c85a4915f",
+   "format": 1
+  },
+  {
+   "name": "tests/integration/targets/kubevirt_vm_info/runme.sh",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "4941eb7b775a0c09234f09dc2eb9fbd634c6e5960e528960b21676d5161c44d7",
+   "format": 1
+  },
+  {
+   "name": "tests/unit",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/unit/modules",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/unit/modules/test_module_kubevirt_vm.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "1e317d00819e6231fc2b380c5422a4995b70c297a1869c612372cb517742fcf2",
+   "format": 1
+  },
+  {
+   "name": "tests/unit/modules/test_module_kubevirt_vm_info.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "0dcb5ff10ce1daf587c4d0306d6ad33d22b3c6f6340d79d5abc9188272826ab3",
+   "format": 1
+  },
+  {
+   "name": "tests/unit/utils",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/unit/utils/ansible_module_mock.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "576f84be04d61817cbae6f67e0ed382119b703df26f7e5859aee7c5813c631c1",
+   "format": 1
+  },
+  {
+   "name": "tests/unit/conftest.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "e71c6426972ffd4826b7d5fb7f021333ca0760ea442b9e549b0916e837cd54c7",
+   "format": 1
+  },
+  {
+   "name": "tests/unit/requirements.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "cbb4dfde4bbdae0fc98cd8a7c0d9074cc4825a5fe26de83d5fab2a70addd6696",
+   "format": 1
+  },
+  {
+   "name": "tests/config.yaml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "0aed55394b3e938bd5b509a00d97a95a3f720e2fe4c2794effc0a39d5715b68e",
+   "format": 1
+  },
+  {
+   "name": "CHANGELOG.rst",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "b10defb5a57d97cad9c3f1cdcba0ada718ad008f247c3d1fe7bcdf0ac5d9ccfa",
+   "format": 1
+  },
+  {
+   "name": "LICENSE",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+   "format": 1
+  },
+  {
+   "name": "README.md",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "b054b25771b516f4f3109768d53aebb145058006453a5bf83323324727921f2e",
+   "format": 1
+  },
+  {
+   "name": "requirements.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "01d7feebac97c5889d9ce51ebf7031958b5553ec12eeb7a7b88965eab3ea4be1",
+   "format": 1
+  },
+  {
+   "name": "requirements.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "19f3810a5820b6cfc435278d74dc47c0e1f4b57e3da66774ade7cec288310e37",
+   "format": 1
+  },
+  {
+   "name": "test-requirements.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "cef79683bee30761bfe5273e66a8545ffb3d8788037274ed986d17174f799c3e",
+   "format": 1
+  }
+ ],
+ "format": 1
+}

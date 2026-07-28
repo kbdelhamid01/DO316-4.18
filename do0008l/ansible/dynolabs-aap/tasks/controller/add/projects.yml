@@ -1,0 +1,67 @@
+---
+- name: >-
+    Add project: {{ project['name'] }}
+  ansible.controller.project:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ project['name'] }}"
+    description: "{{ project['description'] | default(omit) }}"
+    organization: "{{ project['organization'] | default('Default') }}"
+    state: present
+    scm_type: "{{ project['scm_type'] }}"
+    scm_url: "{{ project['scm_url'] | default(omit) }}"
+    scm_branch: "{{ project['scm_branch'] | default(omit) }}"
+    scm_refspec: "{{ project['scm_refspec'] | default(omit) }}"
+    scm_clean: "{{ project['scm_clean'] | default(omit) }}"
+    scm_delete_on_update: >-
+      {{ project['scm_delete_on_update'] | default(omit) }}
+    scm_track_submodules: >-
+      {{ project['scm_track_submodules'] | default(omit) }}
+    scm_update_on_launch: >-
+      {{ project['scm_update_on_launch'] | default(false) }}
+    allow_override: "{{ project['allow_override'] | default(omit) }}"
+    local_path: "{{ project['local_path'] | default(omit) }}"
+    credential: "{{ project['credential'] | default(omit) }}"
+    default_environment: >-
+      {{ project['default_environment'] | default(omit) }}
+  register: add_resource
+
+- name: >-
+    Synchronize project: {{ project['name'] }}
+  when: add_resource['changed'] | bool is false
+  ansible.controller.project_update:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ project['name'] }}"
+    wait: true
+
+- name: Set defined_resource and the_object
+  ansible.builtin.set_fact:
+    defined_resource: "{{ project }}"
+    the_object: on the '{{ project["name"] }}' project
+
+- name: >-
+    Assign user role: {{ defined_resource['name'] }}
+  when: defined_resource['user_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["user"] }}' user
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['user_roles'] }}"
+  loop_control:
+    loop_var: role_item
+
+- name: >-
+    Assign team role: {{ defined_resource['name'] }}
+  when: defined_resource['team_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["team"] }}' team
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['team_roles'] }}"
+  loop_control:
+    loop_var: role_item

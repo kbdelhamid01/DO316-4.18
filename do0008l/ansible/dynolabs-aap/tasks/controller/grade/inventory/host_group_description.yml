@@ -1,0 +1,45 @@
+---
+- name: Host group description block
+  vars:
+    the_host_group_name: "{{ host_group_description_item['name'] }}"
+    the_host_group_description: >-
+      {{ host_group_description_item['description'] }}
+    the_result: >-
+      {{ query_inventory_groups['json']['results'] |
+      selectattr('name', '==', the_host_group_name) |
+      map(attribute='description') }}
+  tags: inventory_host_groups
+  block:
+    - name: Grade inventory host group description
+      ansible.builtin.assert:
+        that:
+          - the_result[0] is defined
+          - the_host_group_description == the_result[0]
+        success_msg: >-
+          Expecting the
+          '{{ the_host_group_name }}' host group to have the description
+          '{{ the_host_group_description }}' and got
+          '{{ the_result[0] | default("", true) }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_host_group_name }}' host group to have the description
+          '{{ the_host_group_description }}', but got
+          '{{ the_result[0] | default("", true) }}'.
+      register: grade_inventory_host_group_description
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_inventory_host_group_description['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_inventory_host_group_description['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

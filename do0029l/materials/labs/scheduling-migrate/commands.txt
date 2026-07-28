@@ -1,0 +1,25 @@
+# retrieve storage profiles
+oc get storageprofile -n openshift-cnv
+
+# get nfs-storage profile settings
+oc describe storageprofile nfs-storage -n openshift-cnv
+
+# edit storage profile settings
+oc edit storageprofile nfs-storage -n openshift-cnv
+
+# edit storage profile settings with oc patch
+oc patch -n openshift-cnv \
+  storageprofile nfs-storage --type json -p='[
+  {"op":"add","path":"/spec/claimPropertySets",
+  "value":[{"accessModes": ["ReadWriteMany"],"volumeMode": "Filesystem"}]}]'
+
+# create migration job
+oc create -f ~/DO0029L/labs/advanced-migrate/migrate-vmi.yml
+
+# delete migration job
+oc delete vmim vm1-migration-job
+
+# create, wait, and then cancel migration job
+oc create -f \
+  ~/DO316/labs/advanced-migrate/migrate-vmi.yml ; \
+  sleep 10 ; oc delete vmim vm1-migration-job

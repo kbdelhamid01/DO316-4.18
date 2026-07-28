@@ -1,0 +1,78 @@
+---
+collections:
+
+  # - name: community.general
+  #   type: galaxy
+  #   version: ">=9.5.0,<10.0.0"
+  #   source: "https://galaxy.ansible.com/"
+
+  # This is needed for the 'profile_tasks' and 'timer' modules
+  - name: ansible.posix
+    type: galaxy
+    version: ">=1.5.4"
+    source: "https://galaxy.ansible.com/"
+
+  # - name: community.okd
+  #   type: galaxy
+  #   version: ">=4.0.0"
+  #   source: "https://galaxy.ansible.com/"
+
+  # - name: community.libvirt
+  #   type: galaxy
+  #   version: ">=1.3.0"
+  #   source: "https://galaxy.ansible.com/"
+
+  # - name: kubevirt.core
+  #   type: galaxy
+  #   version: ">=1.5.0"
+  #   source: "https://galaxy.ansible.com/"
+
+  # - name: amazon.aws
+  #   type: galaxy
+  #   version: ">=8.2.1"
+  #   source: "https://galaxy.ansible.com/"
+
+  # - name: containers.podman
+  #   type: galaxy
+  #   version: ">=1.15.4"
+  #   source: "https://galaxy.ansible.com/"
+
+  # - name: ansible.netcommon
+  #   type: galaxy
+  #   version: ">=6.1.3"
+  #   source: "https://galaxy.ansible.com/"
+
+  - name: ovirt.ovirt
+    type: galaxy
+    source: "https://galaxy.ansible.com/"
+
+  # Collections reuquired to manage AAP resources
+  # FIXME: Error when finding available api versions from
+  # explicit_requirement_ansible.controller
+  # (https://console.redhat.com/api/automation-hub/)
+  # (HTTP Code: 401, Message: Unauthorized)
+  - name: redhat.openshift
+    source: https://console.redhat.com/api/automation-hub/
+    version: 2.3.0
+
+  - name: redhat.openshift_virtualization
+    source: https://console.redhat.com/api/automation-hub/
+    version: 1.2.3
+
+  - name: kubernetes.core
+    source: https://console.redhat.com/api/automation-hub/
+    version: 3.0.1
+
+  - name: ansible.controller
+    source: https://console.redhat.com/api/automation-hub/
+    version: 4.7.8
+
+  - name: ansible.hub
+    source: https://console.redhat.com/api/automation-hub/
+    version: 1.0.4
+
+  # FIXME: error: pathspec '>=v4.0.0' did not match any file(s) known to git
+  # FIXME: Failed to switch a cloned Git repo `...` to the requested revision `>=v4.0.0`.
+  - name: "git@github.com:RedHatTraining/rht.dynolabs_aap.git"
+    type: git
+    version: v5.0.0

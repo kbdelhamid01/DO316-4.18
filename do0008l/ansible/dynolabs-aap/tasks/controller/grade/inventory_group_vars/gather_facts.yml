@@ -1,0 +1,44 @@
+---
+- name: Query for inventories groups
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/groups/
+  ansible.builtin.uri:
+    url: "{{ api['groups'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_inventory_groups
+  tags: always
+
+- name: Set inventory facts
+  ansible.builtin.set_fact:
+    current_inventory_groups: "{{ query_inventory_groups['json']['results'] }}"
+  when: query_inventory_groups['json']['results'] | length > 0
+  tags: always
+
+- name: Query for inventories group variable data
+  vars:
+    variable_data_url: >-
+      {{ current_inventory_groups |
+      selectattr('name', '==', the_inventory_group_name) |
+      selectattr('summary_fields.inventory.name', '==', the_inventory_name) |
+      map(attribute='related.variable_data') |
+      first }}
+  ansible.builtin.uri:
+    url: https://{{ controller_auth['host'] }}{{ variable_data_url }}
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_group_variable_data
+  tags: always
+
+- name: Set current_inventory_group_variable_data
+  ansible.builtin.set_fact:
+    current_inventory_group_variable_data: >-
+      {{ query_group_variable_data['json'] }}
+  tags: always

@@ -1,0 +1,126 @@
+---
+- name: Attempt to synchronize project
+  tags: project_sync
+  block:
+    - name: Set task_username and task_password
+      ansible.builtin.set_fact:
+        task_username: >-
+          {{ the_username | default(controller_auth['username']) }}
+        task_password: >-
+          {{ the_password | default(controller_auth['password']) }}
+
+    - name: Set run_by
+      when:
+        - the_username is defined
+        - the_password is defined
+      ansible.builtin.set_fact:
+        run_by: "lauched by the '{{ the_username }}' user "
+
+    - name: Run a project update
+      ansible.controller.project_update:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ task_username }}"
+        controller_password: "{{ task_password }}"
+        validate_certs: false
+        name: "{{ the_project_name }}"
+        organization: "{{ the_project['organization'] }}"
+        wait: true
+        timeout: 60
+      changed_when: false
+      register: project_update
+
+    - name: Monitor project update job
+      vars:
+        aap24_api_url: >-
+          https://{{ controller_auth['host'] }}/api/v2/project_updates/
+      ansible.builtin.uri:
+        url: >-
+          {{ api['project_updates'] | default(aap24_api_url) }}{{
+          project_update['id'] }}/
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+        validate_certs: false
+      register: status_project_update
+      retries: 10
+      delay: 3
+      until:
+        - status_project_update['json'] is defined
+        - status_project_update['json']['status'] is defined
+        - status_project_update['json']['status'] | lower == "failed" or status_project_update['json']['status'] | lower == "successful"
+
+    - name: Grade project update job
+      ansible.builtin.assert:
+        that: status_project_update['json']['status'] | lower == "successful"
+        success_msg: >-
+          Synchronization of the
+          '{{ the_project_name }}' project {{ run_by | default('') }}updates
+          successfully from the Git repository.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Synchronization of the
+          '{{ the_project_name }}' project {{ run_by | default('') }}fails
+          to update from the Git repository.
+      register: grade_project_update
+
+    - name: Update success_summary (project update succeeded)
+      vars:
+        the_success:
+          - "{{ grade_project_update['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (unable to find job template)
+      when:
+        - project_update is defined
+        - project_update['failed'] is defined
+        - project_update['failed'] | bool is true
+        - msg_found | length > 0
+        - the_username is defined
+      vars:
+        unable_msg: >-
+          You don't have permission to POST to .*
+        msg_found: >-
+          {{ project_update['msg'] | regex_findall(unable_msg) }}
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_username }}' user
+          cannot synchronize the '{{ the_project_name }}' project.
+        the_error:
+          - "{{ fail_msg }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (project update failed to start)
+      when:
+        - project_update is defined
+        - project_update['failed'] is defined
+        - project_update['failed'] | bool is true
+        - msg_found | length == 0
+      vars:
+        unable_msg: >-
+          You don't have permission to POST to
+        msg_found: >-
+          {{ project_update['msg'] | regex_findall(unable_msg) }}
+        custom_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_project_name }}' project
+          failed to update from the Git repository.
+        the_error:
+          - "{{ custom_msg }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (project update failed)
+      when:
+        - grade_project_update is defined
+        - grade_project_update['failed'] is defined
+        - grade_project_update['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_project_update['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

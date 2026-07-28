@@ -1,0 +1,6 @@
+---
+- name: Get the information about AAP controller
+  ansible.builtin.import_playbook: ../playbooks/controller_ocp_auth.yml
+
+- name: Clean AAP credentials
+  ansible.builtin.import_playbook: clean_aap_credentials.yml

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: CHANGE_ME
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Block
+  claimRef:
+    name: CHANGE_ME
+    namespace: storage-external
+  iscsi:
+     targetPortal: 192.168.51.40:3260
+     iqn: CHANGE_ME
+     lun: 0
+     initiatorName: iqn.2021-10.com.example:client-server.disk1

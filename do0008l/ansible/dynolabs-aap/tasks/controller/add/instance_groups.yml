@@ -1,0 +1,15 @@
+---
+- name: >-
+    Add instance group: {{ instance_group['name'] }}
+  ansible.controller.instance_group:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ instance_group['name'] }}"
+    policy_instance_minimum: >-
+      {{ instance_group['policy_instance_minimum'] | default(omit) }}
+    policy_instance_percentage: >-
+      {{ instance_group['policy_instance_percentage'] | default(omit) }}
+    instances: "{{ instance_group['instances'] | default(omit) }}"
+    state: present

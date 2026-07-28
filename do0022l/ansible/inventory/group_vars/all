@@ -1,0 +1,83 @@
+---
+#	group_vars/all
+
+sku: DO0022L
+
+ocp_cluster:
+  host: "https://api.ocp4.example.com:6443"
+  kubeconfig: /home/lab/ocp4/auth/kubeconfig
+  validate_certs: False
+  users:
+    - username: admin
+      password: redhatocp
+      cluster_role: cluster-admin
+    - username: developer
+      password: developer
+    - username: dbadmin1
+      password: redhatocp
+    - username: dbadmin1
+      password: redhatocp
+
+user_kubeconfig:
+  file: /home/lab/.kube/config
+  remote: true
+
+user_kubeconfig_workstation:
+  kubeconfig: /home/student/.auth/ocp4-kubeconfig
+
+control_nodes:
+  - master01
+  - master02
+  - master03
+
+worker_nodes:
+  - worker01
+  - worker02
+
+# Default values for 'wait' and 'retry'
+retries_num: 60
+delay_num: 5
+wait_sleep: 5
+wait_timeout: 360
+
+# defaults file for 'ocp-control-plane-certs'
+ca_cert_file: /etc/pki/tls/certs/classroom-ca.pem
+ca_private_key: /etc/pki/tls/private/classroom-ca-key.pem
+cert_path: /tmp/certs
+organization_name: Red Hat, Inc.
+organizational_unit_name: Training
+locality_name: Raleigh
+state_or_province_name: NC
+country_name: US
+# Replace with your wildcard_domain. This can be found with:
+# oc get ingresses.config.openshift.io/cluster -o jsonpath='{.spec.domain}'
+wildcard_domain: apps.ocp4.example.com
+configure_api: true
+cert_name: wildcard
+combined_name: wildcard-combined
+cert_comment: "Classroom {% if configure_api | bool == True %}Wildcard & API{% else %}Wildcard{% endif %} Certificate"
+default_user: student
+not_after: "+3650d"
+update_cert: false
+
+# SSH authorized key
+# 2048 SHA256:M8ikhcEDm2tQ95Z0o7ZvufqEixCFCt+wowZLNzNlBT0 LabGradingKey (RSA)
+ssh_key_file: "lab_rsa.pub"
+lab_rsa: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDGtUW3ismHyuCW4CDdTVOOOq6aySdtYenXFWWx7HJa4VTepkG00aaLId9ocra10hc+MB0GTJMCyabDv3i8NKdi6GDH/aOLVsp/Ewy8DEzZMBlJDCt4v2i4/wU4liw6KgEFkZs+5hnqU8d4QzldyGJ5onr+AGvFOKG68CS0BBl40Z1twf1HhCyx8k6nzD2ovlkxWRFZKPAFrtPCBVvQDkOfVFZF+lwzaSztgAjbFZ4A9jqQyUYx4kOJ5DtRef36ucdUdVQale0+8lICl7/gb142SPpYfhxe88/BJScLPRjvVNeu1TxRmoHtVazqnAoRxQYAn2MoI6AG+w6QuZf8f7aL LabGradingKey"
+
+utility_url: http://utility.lab.example.com:8080/openshift4/images/
+vm_sc_name: ocs-external-storagecluster-ceph-rbd-virtualization
+vm_sc_mode: Block
+vm_access_mode: ReadWriteMany
+dv_sc_name: ocs-external-storagecluster-ceph-rbd-virtualization
+dv_sc_mode: Block
+
+api_version:
+  project: project.openshift.io/v1
+  namespace: v1
+  operator_group: operators.coreos.com/v1
+  subscription: operators.coreos.com/v1alpha1
+  cluster_service_version: operators.coreos.com/v1alpha1
+  install_plan: operators.coreos.com/v1alpha1
+
+catalog_namespace: openshift-marketplace

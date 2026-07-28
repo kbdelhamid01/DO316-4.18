@@ -1,0 +1,447 @@
+---
+- name: Notifications (approvals) block
+  tags: job_template_notifications
+  vars:
+    notification_url: >-
+      {{ current_job_templates |
+      selectattr('name', '==', the_job_template_name) |
+      map(attribute='related.notification_templates_approvals') }}
+    expected_notifications: >-
+      {{ the_wf_job_template['notification_templates_approvals'] |
+      default([]) }}
+  block:
+    - name: Query for approval notifications
+      when:
+        - notification_url is defined
+        - notification_url | length == 1
+      ansible.builtin.uri:
+        url: >-
+          https://{{ controller_auth['host'] }}{{ notification_url[0] }}
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+      register: query_notifications_approvals
+
+    - name: Set current_notifications_approvals
+      when: query_notifications_approvals['json']['results'] | length > 0
+      ansible.builtin.set_fact:
+        current_notifications_approvals: >-
+          {{ query_notifications_approvals['json']['results'] }}
+
+    - name: Set current_notifications_approvals
+      when: query_notifications_approvals['json']['results'] | length > 0
+      ansible.builtin.set_fact:
+        current_notifications_approvals: >-
+          {{ query_notifications_approvals['json']['results'] }}
+
+    - name: >-
+        Fail if job template does not define approval notifications
+      when:
+        - expected_notifications | length > 0
+        - current_wf_notifications_approvals is not defined
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}The '{{ the_job_template_name }}'
+          job template does not define an approval notification.
+      register: no_approvals_notifications
+
+    - name: Grade job template approval notifications
+      vars:
+        actual_notifications: >-
+          {{ current_notifications_approvals |
+          default([]) |
+          map(attribute='name') }}
+        notification_differences: >-
+          {{ expected_notifications |
+          symmetric_difference(actual_notifications) }}
+        display_actual: >-
+          {% if actual_notifications | length == 0 %}
+            no approval notifications
+          {% elif actual_notifications | length == 1 %}
+            the '{{ actual_notifications[0] }}' approval notification
+          {% else %}
+            the {{ actual_notifications }} approval notifications
+          {% endif %}
+        display_expected: >-
+          {% if expected_notifications | length == 0 %}
+            no approval notifications
+          {% elif expected_notifications | length == 1 %}
+            the '{{ expected_notifications[0] }}' approval notification
+          {% else %}
+            the {{ expected_notifications }} approval notifications
+          {% endif %}
+      ansible.builtin.assert:
+        that: notification_differences | length == 0
+        success_msg: >-
+          Expecting the
+          '{{ the_job_template_name }}' job template to define
+          {{ display_expected | trim }} and got {{ display_actual | trim }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_job_template_name }}' job template to define
+          {{ display_expected | trim }}, but got {{ display_actual | trim }}.
+      register: grade_notifications_approvals
+
+    - name: Update success_summary (correct approval notifications)
+      vars:
+        the_success:
+          - "{{ grade_notifications_approvals['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (no approval notifications)
+      when:
+        - no_approvals_notifications is defined
+        - no_approvals_notifications['failed'] is defined
+        - no_approvals_notifications['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ no_approvals_notifications['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (incorrect approval notifications)
+      when:
+        - grade_notifications_approvals is defined
+        - grade_notifications_approvals['failed'] is defined
+        - grade_notifications_approvals['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_notifications_approvals['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Notifications (started) block
+  tags: job_template_notifications
+  vars:
+    notification_url: >-
+      {{ current_job_templates |
+      selectattr('name', '==', the_job_template_name) |
+      map(attribute='related.notification_templates_started') }}
+    expected_notifications: >-
+      {{ the_wf_job_template['notification_templates_started'] |
+      default([]) }}
+  block:
+    - name: Query for started notifications
+      when:
+        - notification_url is defined
+        - notification_url | length == 1
+      ansible.builtin.uri:
+        url: >-
+          https://{{ controller_auth['host'] }}{{ notification_url[0] }}
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+      register: query_notifications_started
+
+    - name: Set current_notifications_started
+      when: query_notifications_started['json']['results'] | length > 0
+      ansible.builtin.set_fact:
+        current_notifications_started: >-
+          {{ query_notifications_started['json']['results'] }}
+
+    - name: Fail if job template does not define started notifications
+      when:
+        - expected_notifications | length > 0
+        - current_wf_notifications_started is not defined
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}The '{{ the_job_template_name }}'
+          job template does not define a start notification.
+      register: no_start_notifications
+
+    - name: Grade job template start notifications
+      vars:
+        actual_notifications: >-
+          {{ current_notifications_started |
+          default([]) |
+          map(attribute='name') }}
+        notification_differences: >-
+          {{ expected_notifications |
+          symmetric_difference(actual_notifications) }}
+        display_actual: >-
+          {% if actual_notifications | length == 0 %}
+            no start notifications
+          {% elif actual_notifications | length == 1 %}
+            the '{{ actual_notifications[0] }}' start notification
+          {% else %}
+            the {{ actual_notifications }} start notifications
+          {% endif %}
+        display_expected: >-
+          {% if expected_notifications | length == 0 %}
+            no start notifications
+          {% elif expected_notifications | length == 1 %}
+            the '{{ expected_notifications[0] }}' start notification
+          {% else %}
+            the {{ expected_notifications }} start notifications
+          {% endif %}
+      ansible.builtin.assert:
+        that: notification_differences | length == 0
+        success_msg: >-
+          Expecting the
+          '{{ the_job_template_name }}' job template to define
+          {{ display_expected | trim }} and got {{ display_actual | trim }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_job_template_name }}' job template to define
+          {{ display_expected | trim }}, but got {{ display_actual | trim }}.
+      register: grade_notifications_started
+
+    - name: Update success_summary (correct start notifications)
+      vars:
+        the_success:
+          - "{{ grade_notifications_started['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (no start notifications)
+      when:
+        - no_start_notifications is defined
+        - no_start_notifications['failed'] is defined
+        - no_start_notifications['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ no_start_notifications['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (incorrect start notifications)
+      when:
+        - grade_notifications_started is defined
+        - grade_notifications_started['failed'] is defined
+        - grade_notifications_started['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_notifications_started['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Notifications (success) block
+  tags: job_template_notifications
+  vars:
+    notification_url: >-
+      {{ current_job_templates |
+      selectattr('name', '==', the_job_template_name) |
+      map(attribute='related.notification_templates_success') }}
+    expected_notifications: >-
+      {{ the_wf_job_template['notification_templates_success'] |
+      default([]) }}
+  block:
+    - name: Query for success notifications
+      when:
+        - notification_url is defined
+        - notification_url | length == 1
+      ansible.builtin.uri:
+        url: >-
+          https://{{ controller_auth['host'] }}{{ notification_url[0] }}
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+      register: query_notifications_success
+
+    - name: Set current_notifications_success
+      when: query_notifications_success['json']['results'] | length > 0
+      ansible.builtin.set_fact:
+        current_notifications_success: >-
+          {{ query_notifications_success['json']['results'] }}
+
+    - name: Fail if job template does not define success notifications
+      when:
+        - expected_notifications | length > 0
+        - current_wf_notifications_success is not defined
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}The '{{ the_job_template_name }}'
+          job template does not define a success notification.
+      register: no_success_notifications
+
+    - name: Grade job template success notifications
+      vars:
+        actual_notifications: >-
+          {{ current_notifications_success |
+          default([]) |
+          map(attribute='name') }}
+        notification_differences: >-
+          {{ expected_notifications |
+          symmetric_difference(actual_notifications) }}
+        display_actual: >-
+          {% if actual_notifications | length == 0 %}
+            no success notifications
+          {% elif actual_notifications | length == 1 %}
+            the '{{ actual_notifications[0] }}' success notification
+          {% else %}
+            the {{ actual_notifications }} success notifications
+          {% endif %}
+        display_expected: >-
+          {% if expected_notifications | length == 0 %}
+            no success notifications
+          {% elif expected_notifications | length == 1 %}
+            the '{{ expected_notifications[0] }}' success notification
+          {% else %}
+            the {{ expected_notifications }} success notifications
+          {% endif %}
+      ansible.builtin.assert:
+        that: notification_differences | length == 0
+        success_msg: >-
+          Expecting the
+          '{{ the_job_template_name }}' job template to define
+          {{ display_expected | trim }} and got {{ display_actual | trim }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_job_template_name }}' job template to define
+          {{ display_expected | trim }}, but got {{ display_actual | trim }}.
+      register: grade_notifications_success
+
+    - name: Update success_summary (correct success notifications)
+      vars:
+        the_success:
+          - "{{ grade_notifications_success['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (no succes notifications)
+      when:
+        - no_success_notifications is defined
+        - no_success_notifications['failed'] is defined
+        - no_success_notifications['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ no_success_notifications['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (incorrect success notifications)
+      when:
+        - grade_notifications_success is defined
+        - grade_notifications_success['failed'] is defined
+        - grade_notifications_success['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_notifications_success['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Notifications (failure) block
+  tags: job_template_notifications
+  vars:
+    notification_url: >-
+      {{ current_job_templates |
+      selectattr('name', '==', the_job_template_name) |
+      map(attribute='related.notification_templates_error') }}
+    expected_notifications: >-
+      {{ the_wf_job_template['notification_templates_error'] |
+      default([]) }}
+  block:
+    - name: Query for failure notifications
+      when:
+        - notification_url is defined
+        - notification_url | length == 1
+      ansible.builtin.uri:
+        url: >-
+          https://{{ controller_auth['host'] }}{{ notification_url[0] }}
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+      register: query_notifications_error
+
+    - name: Set current_notifications_error
+      when: query_notifications_error['json']['results'] | length > 0
+      ansible.builtin.set_fact:
+        current_notifications_error: >-
+          {{ query_notifications_error['json']['results'] }}
+
+    - name: Fail if job template does not define failure notifications
+      when:
+        - expected_notifications | length > 0
+        - current_wf_notifications_error is not defined
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}The '{{ the_job_template_name }}'
+          job template does not define a failure notification.
+      register: no_error_notifications
+
+    - name: Grade job template failure notifications
+      vars:
+        actual_notifications: >-
+          {{ current_notifications_error |
+          default([]) |
+          map(attribute='name') }}
+        notification_differences: >-
+          {{ expected_notifications |
+          symmetric_difference(actual_notifications) }}
+        display_actual: >-
+          {% if actual_notifications | length == 0 %}
+            no failure notifications
+          {% elif actual_notifications | length == 1 %}
+            the '{{ actual_notifications[0] }}' failure notification
+          {% else %}
+            the {{ actual_notifications }} failure notifications
+          {% endif %}
+        display_expected: >-
+          {% if expected_notifications | length == 0 %}
+            no failure notifications
+          {% elif expected_notifications | length == 1 %}
+            the '{{ expected_notifications[0] }}' failure notification
+          {% else %}
+            the {{ expected_notifications }} failure notifications
+          {% endif %}
+      ansible.builtin.assert:
+        that: notification_differences | length == 0
+        success_msg: >-
+          Expecting the
+          '{{ the_job_template_name }}' job template to define
+          {{ display_expected | trim }} and got {{ display_actual | trim }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_job_template_name }}' job template to define
+          {{ display_expected | trim }}, but got {{ display_actual | trim }}.
+      register: grade_notifications_error
+
+    - name: Update success_summary (correct failure notifications)
+      vars:
+        the_success:
+          - "{{ grade_notifications_error['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (no failure notifications)
+      when:
+        - no_error_notifications is defined
+        - no_error_notifications['failed'] is defined
+        - no_error_notifications['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ no_error_notifications['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (incorrect failure notifications)
+      when:
+        - grade_notifications_error is defined
+        - grade_notifications_error['failed'] is defined
+        - grade_notifications_error['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_notifications_error['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

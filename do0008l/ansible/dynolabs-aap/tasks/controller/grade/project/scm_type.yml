@@ -1,0 +1,38 @@
+---
+- name: SCM type block
+  tags: scm_type
+  vars:
+    actual: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='scm_type') }}
+  block:
+    - name: Check SCM type
+      ansible.builtin.assert:
+        that: the_project["scm_type"] == actual[0]
+        success_msg: >-
+          Expecting the '{{ the_project_name }}' project to use the
+          '{{ the_project["scm_type"] | capitalize }}' source control
+          type and got '{{ actual[0] | capitalize }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ the_project_name }}'
+          project to use the '{{ the_project["scm_type"] | capitalize }}'
+          source control type, but got '{{ actual[0] | capitalize }}'.
+      register: grade_scm_type
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_scm_type['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_scm_type['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

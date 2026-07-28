@@ -1,0 +1,22 @@
+---
+- name: Get the information about AAP controller
+  ansible.builtin.import_playbook: ../playbooks/controller_ocp_auth.yml
+
+- name: Reset the controller job settings changed during the exercise
+  hosts: workstation
+  gather_facts: false
+  tasks:
+    - name: Disable "Ignore Ansible Galaxy SSL Certificate Verification"
+      ansible.controller.settings:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        name: GALAXY_IGNORE_CERTS
+        value: false
+
+- name: Remove all the controller resources defined by resources_to_add variable
+  vars:
+    resources_to_remove: "{{ controller_resources_aap_hub }}"
+  ansible.builtin.import_playbook:
+    ../dynolabs-aap/controller_resources_remove.yml

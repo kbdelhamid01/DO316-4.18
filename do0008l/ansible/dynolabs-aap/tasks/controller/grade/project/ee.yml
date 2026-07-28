@@ -1,0 +1,93 @@
+---
+- name: EE block
+  tags: ee
+  vars:
+    actual: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='default_environment') }}
+  block:
+    - name: Fail if EE expected but not defined
+      when:
+        - the_project["default_environment"] is defined
+        - actual[0] is not defined
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}Expecting that the
+          '{{ the_project_name }}' project defines the
+          '{{ the_project["default_environment"] }}' execution
+          environment, but the project does not define an execution
+          environment.
+      register: ee_expected_not_defined
+
+    - name: Fail if EE defined but not expected
+      when:
+        - the_project["default_environment"] is not defined
+        - actual[0] is defined
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}Expecting that the
+          '{{ the_project_name }}' project does not define an
+          execution environment, but found that it defines the
+          '{{ actual[0] }}' execution environment.
+      register: ee_defined_not_expected
+
+    - name: Check project EE
+      when:
+        - the_project["default_environment"] is defined
+        - grade_project_default_ee["failed"] is not defined
+        - actual[0] is defined
+      ansible.builtin.assert:
+        that: the_project["default_environment"] == actual[0]
+        success_msg: >-
+          Expecting that the '{{ the_project_name }}' project uses the
+          '{{ the_project["default_environment"] }}' execution
+          environment and got '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting that the
+          '{{ the_project_name }}' project uses the
+          '{{ the_project["default_environment"] }}' execution
+          environment, but got '{{ actual[0] }}'.
+      register: grade_project_ee
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_project_ee['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (ee_expected_not_defined)
+      when:
+        - ee_expected_not_defined is defined
+        - ee_expected_not_defined['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ ee_expected_not_defined['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (ee_defined_not_expected)
+      when:
+        - ee_defined_not_expected is defined
+        - ee_defined_not_expected['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ ee_defined_not_expected['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (grade_project_ee)
+      when:
+        - grade_project_ee is defined
+        - grade_project_ee['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ grade_project_ee['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

@@ -1,0 +1,41 @@
+- name: Remove resources for automation hub
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+      wait: true
+      wait_sleep: "{{ wait_sleep }}"
+      wait_timeout: "{{ wait_timeout }}"
+
+  vars:
+    operator: "{{ operators['aap'] }}"
+    ns: "{{ operator['namespace'] | default('openshift-aap') }}"
+    label_selector: "{{ operator['label_selector'] }}"
+
+  tasks:
+
+    - name: Remove AAP hub instance
+      kubernetes.core.k8s:
+        state: absent
+        api_version: automationhub.ansible.com/v1beta1
+        kind: AutomationHub
+        name: aap-hub
+        namespace: "{{ ns }}"
+
+    - name: Remove the PVCs for hub instance
+      kubernetes.core.k8s:
+        state: absent
+        definition:
+          api_version: 1
+          kind: PersistentVolumeClaim
+          metadata:
+            namespace: "{{ ns }}"
+            name: "{{ item }}"
+      loop:
+        - aap-hub-file-storage
+        - aap-hub-redis-data
+        - postgres-aap-hub-postgres-13-0

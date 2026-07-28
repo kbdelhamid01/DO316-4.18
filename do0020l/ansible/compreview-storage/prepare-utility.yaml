@@ -1,0 +1,23 @@
+---
+- name: Prepare the utility system for lab
+  hosts: utility
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Ensure the disk image for 'web1' is available through HTTP
+      ansible.builtin.copy:
+        src: web1.qcow2
+        dest: /var/www/html/openshift4/images/compreview-storage-web1.qcow2
+        group: root
+        owner: root
+        mode: '0644'
+        setype: httpd_sys_content_t
+
+    - name: Ensure the 'mount.sh' script is available through HTTP
+      ansible.builtin.copy:
+        src: mount.sh
+        dest: /var/www/html/mount.sh
+        group: root
+        owner: root
+        mode: '0644'
+        setype: httpd_sys_content_t

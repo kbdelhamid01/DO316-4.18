@@ -1,0 +1,6 @@
+# YAML snippet of a liveness probe for MariaDB
+      livenessProbe:
+        tcpSocket:
+          port: 3306
+        initialDelaySeconds: 60
+        periodSeconds: 5

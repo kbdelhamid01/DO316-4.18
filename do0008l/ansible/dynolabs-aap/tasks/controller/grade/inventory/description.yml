@@ -1,0 +1,37 @@
+---
+- name: Block inventory description
+  tags: description
+  vars:
+    actual: >-
+      {{ current_inventories | selectattr('name', '==', the_inventory_name) |
+      map(attribute='description') }}
+  block:
+    - name: Grade inventory description
+      ansible.builtin.assert:
+        that: the_inventory['description'] == actual[0]
+        success_msg: >-
+          Expecting the '{{ the_inventory_name }}' inventory to have the
+          description '{{ the_inventory["description"] }}' and got
+          '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_inventory_name }}' inventory to have the description
+          '{{ the_inventory["description"] }}', but got '{{ actual[0] }}'.
+      register: grade_description
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_description['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_description['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

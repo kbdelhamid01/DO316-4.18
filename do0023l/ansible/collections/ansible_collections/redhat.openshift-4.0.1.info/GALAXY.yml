@@ -1,0 +1,45 @@
+download_url: https://console.redhat.com/api/automation-hub/v3/plugin/ansible/content/published/collections/artifacts/redhat-openshift-4.0.1.tar.gz
+format_version: 1.0.0
+name: openshift
+namespace: redhat
+server: https://console.redhat.com/api/automation-hub/
+signatures:
+- pubkey_fingerprint: 39B5D759361A97464C564A8FE1A4BD708A828AAD
+  pulp_created: '2024-12-09T20:22:34.365122Z'
+  signature: '-----BEGIN PGP SIGNATURE-----
+
+    Version: GnuPG v1
+
+
+    iQIbBAABCAAGBQJnV1F2AAoJEOGkvXCKgoqt8TcP+NWhHwkXg5HE8tfjorrDzFph
+
+    +CYBBDS1aPJKooK1Uod+v9RmioqNkWM6Y/7uLmc71YuLjXfn5KcjzwKHZGTv4iiM
+
+    YuHXHDg7iDwKTt825yswB9UkTWngt7EF7YJwEQvAlP0luvDYiI6C8KXGdqufU8lg
+
+    KY0to8dO5+PTlqmAIOcdcOPtIrgxORYhlOgwSZ9SMixVBqfEpyZm6o1NJLWvej3L
+
+    6Z+cDxukOhbN9KoDjaZCf1I9RZYMtKGNXdigqhOnFCmy2HMyVWW/LQdNw7QWo+Pz
+
+    znfHUS2Ht3MdgY9IJ+qGbA2vEAvy6tyjkHNf02GKdtu20sTG+cNYo/jZ1E64/SHC
+
+    kNBi2TyfvjjdJRfEASQ/jkwEPttm82UN8doq9eQjFUr1T5cI7YH55BZjWLRH9D2M
+
+    sI51e//LE5ew6f0iZgujhZQHyr9P4SqQMyL7gNGVgSw4fUHnF2n4YfQvDpmhfN/r
+
+    qQmoWwpjEoQop+gQy5jMcytvMrVD+adTt7fBIcautLiSYsxo8NQQG0HwLIEdez9i
+
+    DZPoGwQAW0rncsssPksiLzvxNy4hYhFiOh7HlY5apBFHucsRVMrm31CDIrjiisfU
+
+    1a8XogwdMx8VmgS9E/clBDn9Y/YbYn2cWlDdEsXxksHsgDYQbJC4ldaW0uenly01
+
+    fX9/eCVDDXI5DEYtaFc=
+
+    =cyIg
+
+    -----END PGP SIGNATURE-----
+
+    '
+  signing_service: null
+version: 4.0.1
+version_url: /api/automation-hub/v3/plugin/ansible/content/published/collections/index/redhat/openshift/versions/4.0.1/

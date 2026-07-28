@@ -1,0 +1,77 @@
+---
+- name: Block group variables
+  block:
+    - name: Fail if the '{{ the_variable_name }}' variable is not defined
+      ansible.builtin.assert:
+        that:
+          - current_inventory_group_variable_data[the_variable_name] is defined
+        success_msg: >-
+          The '{{ the_variable_name }}' variable
+          is defined for the '{{ the_inventory_group_name }}' group
+          in the '{{ the_inventory_name }}' automation controller inventory.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_variable_name }}' variable
+          is not defined for the '{{ the_inventory_group_name }}' group
+          in the '{{ the_inventory_name }}' automation controller inventory.
+      register: group_variable_not_defined
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ group_variable_not_defined['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+    - name: >-
+        Fail if '{{ the_variable_name }}' variable does not have
+        the '{{ the_variable_value }}' value
+      vars:
+        the_actual_value: >-
+          {{ current_inventory_group_variable_data[the_variable_name] }}
+      ansible.builtin.assert:
+        that: the_actual_value == the_variable_value
+        success_msg: >-
+          Expecting the '{{ the_variable_name }}'
+          variable to have the '{{ the_variable_value }}' value and got
+          '{{ the_actual_value }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ the_variable_name }}'
+          variable to have the '{{ the_variable_value }}' value, but got
+          '{{ the_actual_value }}'.
+      register: group_variable_incorrect_value
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ group_variable_incorrect_value['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (variable not defined)
+      when:
+        - group_variable_not_defined is defined
+        - group_variable_not_defined['failed'] is defined
+        - group_variable_not_defined['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ group_variable_not_defined['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+      tags: summary
+
+    - name: Update error_summary (variable has incorrect value)
+      when:
+        - group_variable_incorrect_value is defined
+        - group_variable_incorrect_value['failed'] is defined
+        - group_variable_incorrect_value['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ group_variable_incorrect_value['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+      tags: summary

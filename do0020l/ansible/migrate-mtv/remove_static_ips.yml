@@ -1,0 +1,22 @@
+---
+- name: Remove static IP address for 'rhel9-web' in DHCPD
+  hosts: utility
+  gather_facts: false
+
+  vars:
+    file: /etc/dhcp/dhcpd.conf
+
+  tasks:
+    - name: Remove entry for static IP address for 'rhel9-web'
+      become: true
+      ansible.builtin.lineinfile:
+        backup: true
+        state: absent
+        path: "{{ file }}"
+        regexp: '^\s*host rhel9-web'
+
+    - name: Restart dhcpd
+      become: true
+      ansible.builtin.service:
+        name: dhcpd.service
+        state: restarted

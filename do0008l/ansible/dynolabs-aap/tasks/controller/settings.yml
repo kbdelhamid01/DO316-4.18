@@ -1,0 +1,13 @@
+---
+- name: Configure automation controller settings
+  ansible.controller.settings:
+    controller_host: '{{ controller_auth["host"] }}'
+    controller_username: '{{ controller_auth["username"] }}'
+    controller_password: '{{ controller_auth["password"] }}'
+    validate_certs: false
+    name: '{{ item["key"] }}'
+    value: '{{ item["value"] }}'
+  loop: '{{ controller_settings }}'
+  loop_control:
+    label: >-
+      Configuring automation controller setting: {{ item["key"] }}

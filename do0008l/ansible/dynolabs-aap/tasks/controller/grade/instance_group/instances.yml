@@ -1,0 +1,46 @@
+---
+- name: Instances block
+  tags: instance_group_instances
+  vars:
+    actual_instances: >-
+      {{ current_instance_groups |
+      selectattr('name', '==', the_instance_group_name) |
+      map(attribute='policy_instance_list') |
+      flatten }}
+    instance_difference: >-
+      {{ the_instance_group['instances'] |
+      symmetric_difference(actual_instances) }}
+  block:
+    - name: Grade instance group instances
+      ansible.builtin.assert:
+        that: instance_difference | length == 0
+        success_msg: >-
+          Expecting the
+          '{{ the_instance_group_name }}' instance group
+          to define the following instances
+          {{ the_instance_group['instances'] }}
+          and got {{ actual_instances }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_instance_group_name }}' instance group
+          to define the following instances
+          {{ the_instance_group['instances'] }},
+          but got {{ actual_instances }}.
+      register: grade_instances
+
+    - name: Update success_summary (correct instance group instances)
+      vars:
+        the_success:
+          - "{{ grade_instances['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect instance group instances)
+      vars:
+        the_error:
+          - "{{ grade_instances['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

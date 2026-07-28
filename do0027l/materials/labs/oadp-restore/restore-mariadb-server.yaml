@@ -1,0 +1,11 @@
+apiVersion: velero.io/v1
+kind: Restore
+metadata:
+  name: restore-mariadb-server
+  namespace: openshift-adp
+  labels:
+    CHANGE_ME
+spec:
+  backupName: CHANGE_ME
+  namespaceMapping:
+    CHANGE_ME: CHANGE_ME

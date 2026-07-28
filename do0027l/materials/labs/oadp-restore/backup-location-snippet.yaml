@@ -1,0 +1,16 @@
+  - velero:
+      config:
+        insecureSkipTLSVerify: "true"
+        profile: default
+        region: us-east-1
+        s3ForcePathStyle: "true"
+        s3Url: https://s3.openshift-storage.svc
+      credential:
+        key: cloud
+        name: CHANGE_ME
+      default: false
+      objectStorage:
+        bucket: CHANGE_ME
+        prefix: oadp
+      provider: aws
+    name: CHANGE_ME

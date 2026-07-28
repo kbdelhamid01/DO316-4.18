@@ -1,0 +1,77 @@
+---
+- name: Remove import resources
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+
+  vars:
+    api: forklift.konveyor.io/v1beta1
+    namespace: openshift-mtv
+    provider: vsphere-ova
+    plan: rhel9-web-import
+
+  tasks:
+
+    - name: Check for namespace
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Namespace
+        name: "{{ namespace }}"
+      register: ns_info
+      ignore_errors: true
+
+    - name: Check for plans
+      kubernetes.core.k8s_info:
+        kind: plan
+        api_version: "{{ api }}"
+      register: plan_info
+      when: ns_info.resources | length > 0
+      ignore_errors: true
+
+    - name: Remove plans
+      kubernetes.core.k8s:
+        state: absent
+        namespace: "{{ namespace }}"
+        api_version: "{{ api }}"
+        kind: plan
+        name: "{{ plan }}"
+      when: plan_info.resources | length > 0
+      ignore_errors: true
+
+    - name: Check for providers
+      kubernetes.core.k8s_info:
+        kind: provider
+        api_version: "{{ api }}"
+      register: provider_info
+      when: ns_info.resources | length > 0
+      ignore_errors: true
+
+    - name: Remove provider
+      kubernetes.core.k8s:
+        state: absent
+        namespace: "{{ namespace }}"
+        inline:
+          apiVersion: "{{ api }}"
+          kind: provider
+          metadata:
+            name: "{{ provider }}"
+      when: provider_info.resources | length > 0
+      ignore_errors: true
+
+    - name: Get all PVs
+      kubernetes.core.k8s_info:
+        kind: PersistentVolume
+      register: pv_info
+
+    - name: Delete matching Persistent Volumes
+      kubernetes.core.k8s:
+        state: absent
+        kind: PersistentVolume
+        name: "{{ item.metadata.name }}"
+      loop: "{{ pv_info.resources | selectattr('metadata.name', 'search', '^ova-store-pv') | list }}"
+      when: pv_info.resources | selectattr('metadata.name', 'search', '^ova-store-pv') | list | length > 0

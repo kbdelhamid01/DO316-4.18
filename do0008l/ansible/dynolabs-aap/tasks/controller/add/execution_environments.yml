@@ -1,0 +1,44 @@
+---
+- name: >-
+    Add execution environment: {{ ee['name'] }}
+  ansible.controller.execution_environment:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ ee['name'] }}"
+    image: "{{ ee['image'] }}"
+    pull: "{{ ee['pull'] | default('missing') }}"
+    description: "{{ ee['description'] | default(omit) }}"
+    organization: "{{ ee['organization'] | default(omit) }}"
+    credential: "{{ ee['credential'] | default(omit) }}"
+    state: present
+  register: add_resource
+
+#Not currently tested
+#- name: Set defined_resource and the_object
+#  ansible.builtin.set_fact:
+#    defined_resource: "{{ ee }}"
+#    the_object: on the '{{ ee["name"] }}' automation execution environment
+#
+#- name: >-
+#    Assign user role: {{ defined_resource['name'] }}
+#  when: defined_resource['user_roles'] is defined
+#  vars:
+#    resource_id: "{{ add_resource['id'] }}"
+#    the_user_or_team: to the '{{ role_item["user"] }}' user
+#  ansible.builtin.include_tasks: roles.yml
+#  loop: "{{ defined_resource['user_roles'] }}"
+#  loop_control:
+#    loop_var: role_item
+#
+#- name: >-
+#    Assign team role: {{ defined_resource['name'] }}
+#  when: defined_resource['team_roles'] is defined
+#  vars:
+#    resource_id: "{{ add_resource['id'] }}"
+#    the_user_or_team: to the '{{ role_item["team"] }}' team
+#  ansible.builtin.include_tasks: roles.yml
+#  loop: "{{ defined_resource['team_roles'] }}"
+#  loop_control:
+#    loop_var: role_item

@@ -1,0 +1,40 @@
+---
+- name: Inventory block
+  tags: wf_job_template_inventory
+  vars:
+    actual: >-
+      {{ current_wf_job_templates |
+      selectattr('name', '==', the_wf_job_template_name) |
+      map(attribute='summary_fields.inventory.name') }}
+  block:
+    - name: Grade workflow template inventory
+      ansible.builtin.assert:
+        that: the_wf_job_template['inventory'] == actual[0]
+        success_msg: >-
+          Expecting the
+          '{{ the_wf_job_template_name }}' workflow template to use the
+          '{{ the_wf_job_template["inventory"] }}' inventory
+          and got '{{ actual[0] }}'.
+        fail_msg: >
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_wf_job_template_name }}' workflow template to use the
+          '{{ the_wf_job_template["inventory"] }}' inventory,
+          but got '{{ actual[0] }}'.
+      register: grade_inventory
+
+    - name: Update success_summary (correct inventory)
+      vars:
+        the_success:
+          - "{{ grade_inventory['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect inventory)
+      vars:
+        the_error:
+          - "{{ grade_inventory['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

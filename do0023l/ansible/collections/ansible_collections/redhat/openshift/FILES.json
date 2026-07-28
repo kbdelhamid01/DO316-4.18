@@ -1,0 +1,922 @@
+{
+ "files": [
+  {
+   "name": ".",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "README.md",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "0a04b8acc44e08366c5c3c9f25f3781ffa04ba34094e924f093ec4b78c225e0e",
+   "format": 1
+  },
+  {
+   "name": "Makefile",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "b791b63e42cbadd4677de595e72cb265b5006fa05b99a94f2ef6009dcd3562f3",
+   "format": 1
+  },
+  {
+   "name": "CHANGELOG.rst",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "a3216672970a79ae9b67d74cc185e49a450c6ac8a2694627c581fb85d59c4932",
+   "format": 1
+  },
+  {
+   "name": "test-requirements.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "518d4932bf69764d9e3b577eb15452a40665b270dddcd5a9d58fec8ac6b26239",
+   "format": 1
+  },
+  {
+   "name": "requirements.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "c3d472e03d26b6fdeb1a9a3e986fb9df54ae2435406507e83050acc20433aedc",
+   "format": 1
+  },
+  {
+   "name": "requirements.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "d20fa49248fb968b70381346d2b2f6195e19dc1ddded06856bc4aefa6a25d431",
+   "format": 1
+  },
+  {
+   "name": ".yamllint",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "20f14c567d8ba0813a1ae58e298093a8004e4657baed321e4567de0f676beeaf",
+   "format": 1
+  },
+  {
+   "name": "LICENSE",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "8b1ba204bb69a0ade2bfcf65ef294a920f6bb361b317dba43c7ef29d96332b9b",
+   "format": 1
+  },
+  {
+   "name": ".gitignore",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "8344abb7aafbdb654f0c88532af7ab557dad7a6a7cba60f4834f33c2a1f8524f",
+   "format": 1
+  },
+  {
+   "name": "tests",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/config.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "4129945061440c8d8c281590b8054b194f5958833c722aa40e878b09038c380e",
+   "format": 1
+  },
+  {
+   "name": "tests/unit",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/unit/requirements.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "8004a972c3d5c274d8c808e8d8afe03b9aca8af8eebf3df4298f114d8008b754",
+   "format": 1
+  },
+  {
+   "name": "tests/unit/plugins",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/unit/plugins/modules",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/unit/plugins/modules/test_openshift_adm_migrate_template_instances.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "ec6d6c050b691d20bcf32163163a2a3b5c1f1882be7bfe209775a6bd168f42c4",
+   "format": 1
+  },
+  {
+   "name": "tests/unit/plugins/module_utils",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/unit/plugins/module_utils/test_openshift_docker_image.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "652e75ad62150bb036fd5b1202251e9a6de7b4c57b4919db0b7d66e0472d3eff",
+   "format": 1
+  },
+  {
+   "name": "tests/unit/plugins/module_utils/test_ldap_sync_config.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "3fc04390967c3230520821c679b37563b2ca235a73c9c0e42e9997ca56fd7701",
+   "format": 1
+  },
+  {
+   "name": "tests/unit/plugins/module_utils/test_ldap_dn.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "92f905d42b413035f8e4c324d42789907548e6975abaece3e161ebd1dd63dbb6",
+   "format": 1
+  },
+  {
+   "name": "tests/sanity",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "tests/sanity/requirements.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "c21e5168cbc64df9b025b078fa382484d308e6a633977cc57a3dd0c5fc1c70ed",
+   "format": 1
+  },
+  {
+   "name": "tests/sanity/ignore-2.17.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "43bc048d24e8dd8fca8052b6135daaf59207e462f72cb9848f65de9c6e09552c",
+   "format": 1
+  },
+  {
+   "name": "tests/sanity/ignore-2.16.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "43bc048d24e8dd8fca8052b6135daaf59207e462f72cb9848f65de9c6e09552c",
+   "format": 1
+  },
+  {
+   "name": "tests/sanity/ignore-2.15.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "43bc048d24e8dd8fca8052b6135daaf59207e462f72cb9848f65de9c6e09552c",
+   "format": 1
+  },
+  {
+   "name": "tests/sanity/ignore-2.14.txt",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "43bc048d24e8dd8fca8052b6135daaf59207e462f72cb9848f65de9c6e09552c",
+   "format": 1
+  },
+  {
+   "name": "plugins",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "plugins/modules",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_route.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "7babfd6400398eb137216d243a6123234512cec164353c5586743bf820e5da21",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_registry_info.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "afd83be099bf55f33781a3ef3d04d2adb54c58396733b1f4cb62fae1d4af9c74",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_process.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "d30343622343bdc4e7126150433b83a9c82e3e1ce969cdad3ff2c7029b304bf3",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_import_image.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "2296648e3768ad8dfbcf316d620c2fb19d107aae816ab69a38abff2d6e457f83",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_build.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "46b7077a6f487bfdcedfeb90f0eb442e93f1d1a378cde0c7c521cc3e2bc1672b",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_auth.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "ef233fe34521537e0f3747d1778201da4b85638dcf629a3631f295c3e50cb92f",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_adm_prune_images.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "b033a6bb00157b6ebb2f0cfceb7f9a598de843715f82e76750839a7e97e28667",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_adm_prune_deployments.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "7e348ab27a4a405b9c5ad7823f1af7df5303d0631c0ab7263d90bd31e5db06c3",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_adm_prune_builds.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "b42ee3ce305c5382e8ed00d36289d99cf871af4438f388ea0ff1a0d445329dd6",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_adm_prune_auth.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "60a74740f68ef038d8755719994e6048248680fbb4a3a68826177dbfd50a29e3",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_adm_migrate_template_instances.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "3940d1ed3a9e1b15dee5a5631282cbd3a002a5da279e5ffa092dd34b57963bdc",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/openshift_adm_groups_sync.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "54275e75b3fc5e74a0b4d159052d08ea1f4e617192a02a530fb89c443b565cd4",
+   "format": 1
+  },
+  {
+   "name": "plugins/modules/k8s.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "736ed4300fade86b5850cf9f0be38816753440e9396b278e8d0e88f7069ae2b0",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_registry.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "0b891c1d94337f9827cf40acefe4310054634b179cdae7501d271d340343dfe3",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_process.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "adcdcd3380eb7d878c38062e19654d0d8e76bcb929cf3ec043bd8afe70319db5",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_ldap.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "3f60ab29cc0f32f3e895e170d9f9288e2b084deef377f9969c342ce51ebc58f8",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_import_image.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "9f142369e2facf307de415564c2a2b5bc472ac18cd591fced4e273bfc38adf75",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_images_common.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "1dc6a4b4275c4b21ab940f136f58ec2e305c1e4acd47ce7b0acc810515a3fc9b",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_groups.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "bd472b94dbd0c873135d380ed438522bf7c601cc36b66ed367d96d8a9548b0ec",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_docker_image.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "92a9a5b72dc08177f3f3ea78773da262371df7ae9629a25c8b3ad0c199f074d3",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_common.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "6af4aa60cd80d06fc7f42af7ecf526b9c53a49173b7f896a7236a3b521c4ade9",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_builds.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "f2e93b6986a8456b07f281147cf54f81a0d1bf40e7ba6a9970864d8326053740",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_adm_prune_images.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "7d58d9a07e5e86cc49f36d5fd8ec409b7dbefd210d480644449924a48850c730",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_adm_prune_deployments.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "356bb5603d472a3e78f4cec0aad25d3b9512774e0e1b7cbe38ec29209d1f3a9e",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/openshift_adm_prune_auth.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "3bbd34ea635d4b92860616dde561986a14552e6f23516d2a4e891cac6c5a71e1",
+   "format": 1
+  },
+  {
+   "name": "plugins/module_utils/k8s.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "f1fdd26c365917d153b7252090cc31e97ce062131cdacc346999a53d600a4014",
+   "format": 1
+  },
+  {
+   "name": "plugins/inventory",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "plugins/inventory/openshift.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "32125020b6714531b58b3e417516787de130119d72bd31ef291a66891de9f2bb",
+   "format": 1
+  },
+  {
+   "name": "plugins/connection",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "plugins/connection/oc.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "cbe3851f75cd5306e8745934d872c5a7e6d1538d03f4a956c4564ad4829ad910",
+   "format": 1
+  },
+  {
+   "name": "molecule",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/verify.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "efdc330f1d8643b15d6c644622c8fb0649bed60bb136919d94f2070144b43bee",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/prepare.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "93248042971e0105d2fb95b219a6b4c9f835599d2605820e43dacdf1ffaacfea",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/molecule.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "83218ea3492da7fdc9560245f8253b2cfc5e0a2823566a455c9e9a35a13ad1ba",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/destroy.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "26670c28263a4f354e646c222e2c59ccfcb3cd807fe07d531e9874fc3748a44c",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/converge.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "45e4bfc35643a578cefc6ac0192223e997c81cb8675237b2f8a963a7a4ef75b6",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/README.md",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "75d6935060001109bea00ffcf6d289b29e7aa6afeaba2e1e1b85d767062f4da8",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/vars",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/vars/main.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "d065ea53707a373ac5928ee6091224569ac791023daa1cf26f70a099812a51cf",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/validate_not_installed.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "e4fdbe80aace6c6843008cbbaa37fa9e1e8e587710c068a578ba2e0090ae7e63",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/validate_installed.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "30343b36cc1e7061d9a8ba98ce8bc10d011fc8e07b1628207eb76ccc74c4e001",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/openshift_route.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "50dc34a639873a02366c3dc7fdef558f405db033593ff38602e0761ec149799b",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/openshift_prune_images.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "39ac6de7370c866196018dcf4a3386b99cea6e9b9e9c11791a7a7b5e65f5a8f3",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/openshift_process.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "93a9b6ad9b2f0ab60f5b353873965ad6aad0789361baba50249b8b1f1672823e",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/openshift_import_images.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "899ed18e13dba842d00343aedf1a29b8385e3ca2a36be1fd140b1bc75b68e032",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/openshift_builds.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "60572bcfd5253eb0826459720ea60d9d72437a8260985fa90864416371be1143",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/openshift_auth.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "7f08d55cef9f95f407aeab0458d6047a11ce58c682be6d8ac966f597a3a9d81d",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/openshift_adm_prune_deployments.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "969d9e491c87717dc7c7d011d0a62426b0081b85675debd65a6e45965b390467",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/openshift_adm_prune_auth_roles.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "203f3d272d608edd0d7d552203ee371540703ab41738795ba74c4c8471ccec8d",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/tasks/openshift_adm_prune_auth_clusterroles.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "9ff3ec1a30110f3d2ba6a079f14fa5d3f3ccb6498970c8f428b9d345dab82a2f",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates/rfc2307",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates/rfc2307/sync-config.j2",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "64cdf5017cb257f3b26d7eb858c8295313684b1147f0baee3f657fc3dc36c1f9",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates/rfc2307/definition.j2",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "5e2d7b8287dd1b1ad0067eb8a38d282ff43f95e3a91c3778b86205a14988b434",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates/augmented-ad",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates/augmented-ad/sync-config.j2",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "76c20cd498ced5c2417a71611b35bde1b22b537fd106b5d8fecf1b896d7d5074",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates/augmented-ad/definition.j2",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "a2db659cc8d7467e4d9e78029027d6fff6cc1fd38e54c6ca954a9a64633470d0",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates/ad",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates/ad/sync-config.j2",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "fef496b8ba026e34cdef374f373a15948db2bf6147bff5eb4ebdba4d1b3a4381",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/templates/ad/definition.j2",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "f59a7ee4f37de0040f293b615b45092f5bc9fb36f832d81ea6f0a7155bb2c1bd",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/tasks",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/tasks/rfc2307.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "34430c94fbb1e789ecaa2218d30950167a8d95ab6a6ec1b6c1e281df143ea01f",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/tasks/python-ldap-not-installed.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "fb4fb9e86c960bc6ccfc586d27571658ee2ecfe20950488b3eedbf2a45f4813a",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/tasks/main.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "f9fec40ad5871995fd8e1d28498ecce3159059f14760f0f549feb9385ca42584",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/tasks/augmentedActiveDirectory.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "22a186a38974b54e0b0955e7bd648f094dbf1fd58b592325b3e6d4dd6b2c6188",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/tasks/activeDirectory.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "b9a6b692ae8328ee04b2ae4d233df01bede6d70b35a730b6adf36ab450666238",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/meta",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/meta/main.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "ab3a4abb3ae80c9f5bf7daef34d7d5462567dbe202d9d4fb03c5504f925ca829",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/library",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/library/openshift_ldap_entry_info.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "ccbf989315dfac69f1a62fb08067f4359e5b2a13d33baa9fba4ccbcbb8ad7f47",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/library/openshift_ldap_entry.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "8e0d7d997ba74938fef19fead2cf1d2151644ad999e2285b0d769c89804abf5e",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/defaults",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/roles/openshift_adm_groups/defaults/main.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "1bd380f6c0cdf0c2b25e6bf27e4304566f6b9efbbeaf15da3847a9744d685a72",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/files",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "molecule/default/files/simple-template.yaml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "4df5821a40d53323c398a786ffa81cbdb22aa759f54ffdf98d9d3f4e6f119604",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/files/setup-crd.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "509878fff22a19715f1c491930eefd23430c0f571716b463c3ab9a754d0fb250",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/files/pod-template.yaml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "255bfc8684edf514bac8d4da1ca2c53c26ef3cf190d68e9cbdf7423254e9407e",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/files/nginx.env",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "a68c2914576119a809943116ce0050ca221c5b8f3a6722fa6abbf15dababde5f",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/files/kuard-invalid-type.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "c0e8aa083eecb5c4d92108af83f9a2c931a2e5bbb766af4792adc4fb9fd9d32d",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/files/kuard-extra-property.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "27a06de7ca760698dc1d3c46ef12e40e214ae319a791a3965806b30adca06de0",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/files/example.env",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "3701367ea0a79158d476e168c1b1e64639f703da926e63045cba5cfdbb6c3576",
+   "format": 1
+  },
+  {
+   "name": "molecule/default/files/crd-resource.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "4921362ac3c4afac5f42ebb90b37bcb75e1fe20929bb0e45d0df4c190d28f577",
+   "format": 1
+  },
+  {
+   "name": "meta",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "meta/runtime.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "aae3959c7f17e6c96d103d500f5d0d8324272b3133df1b1c513ae4068f3a1c9d",
+   "format": 1
+  },
+  {
+   "name": "ci",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "ci/downstream.sh",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "5c824a2c1e736c52ceef03724cdc0a10046ff89de6801c2e5d6ac57c1cad9d43",
+   "format": 1
+  },
+  {
+   "name": "ci/incluster_integration.sh",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "012ffb20a006094a4e8a00ead7947a196c477c4eb071a1dad5ffe42f509935e1",
+   "format": 1
+  },
+  {
+   "name": "ci/downstream_fragments.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "0f158acf5a6cd49e1e1bfebd830ef2aa975ff27648247f17a2a3c0c7aa54739d",
+   "format": 1
+  },
+  {
+   "name": "ci/doc_fragment_modules.py",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "e5f5e24396a2cc86faedf6d0b7a3835db06bbe6fc7b534018ed85ebecfa39e09",
+   "format": 1
+  },
+  {
+   "name": "ci/Dockerfile",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "10c6a10838ba7e78ec6b0782d45217311b7faf7c80d466c9e23a52ac9447efa0",
+   "format": 1
+  },
+  {
+   "name": "changelogs",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "changelogs/config.yaml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "b6a6ccf2cc0df17060618f1be7af098386ce5b333163989fb13ceb484ee0f632",
+   "format": 1
+  },
+  {
+   "name": "changelogs/changelog.yaml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "f029a67081cdece738f9f4071666dabbb1f7049f8d5e7c3de18621ec2245f95d",
+   "format": 1
+  },
+  {
+   "name": "changelogs/fragments",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": "changelogs/fragments/242-fix-failed-token-deletion.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "ab1ac71ac1833403c59177bc55279d801eaac526e7bf3f329cd18c8a5fac0def",
+   "format": 1
+  },
+  {
+   "name": ".config",
+   "ftype": "dir",
+   "chksum_type": null,
+   "chksum_sha256": null,
+   "format": 1
+  },
+  {
+   "name": ".config/ansible-lint.yml",
+   "ftype": "file",
+   "chksum_type": "sha256",
+   "chksum_sha256": "2bbd9eb3d8f8d6af779720000dc297955b780ab053807e2dfc5a59f24707b530",
+   "format": 1
+  }
+ ],
+ "format": 1
+}

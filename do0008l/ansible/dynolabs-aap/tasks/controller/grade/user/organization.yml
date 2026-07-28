@@ -1,0 +1,151 @@
+---
+- name: Normal user roles block (organization)
+  when: the_user['user_type'] | default('normal') == 'normal'
+  tags: user_roles
+  block:
+    - name: Select user roles
+      ansible.builtin.set_fact:
+        user_org_role_list: >-
+          {{ current_object_roles |
+          selectattr('summary_fields.resource_type', '==', 'organization') |
+          selectattr('summary_fields.resource_name', '==', the_organization) |
+          map(attribute='name') }}
+
+    - name: >-
+        Grade organization: {{ the_organization }}
+      ansible.builtin.assert:
+        that: user_role_item['role'] | lower in user_org_role_list | lower
+        success_msg: >-
+          The '{{ user_role_item["user"] }}' user
+          belongs to the '{{ the_organization }}' organization.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ user_role_item["user"] }}' user
+          does not belong to the '{{ the_organization }}' organization.
+      register: grade_user_organization
+
+    - name: Update success_summary (belongs to organization)
+      vars:
+        the_success:
+          - "{{ grade_user_organization['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (does not belong to organization)
+      vars:
+        the_error:
+          - "{{ grade_user_organization['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: System user roles block (organization)
+  when: >-
+    (the_user['user_type'] | default('normal') == 'system_auditor') or
+    (the_user['user_type'] | default('normal') == 'superuser')
+  tags: user_roles
+  block:
+    - name: Update success_summary (do not check organization)
+      vars:
+        custom_msg: >-
+          Organization membership does not need to be evaluated
+          for system users.
+        the_success:
+          - "{{ custom_msg }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+# Currently, users do not have the ability to add the 'member'
+# organization role for system users. I'm leaving this code here
+# in case that functionality is provided in the future.
+#
+#    - name: Query for organizations
+#      vars:
+#        aap24_api_url: >-
+#          https://{{ controller_auth['host'] }}/api/v2/organizations/
+#      ansible.builtin.uri:
+#        url: "{{ api['organizations'] | default(aap24_api_url) }}"
+#        method: GET
+#        user: "{{ controller_auth['username'] }}"
+#        password: "{{ controller_auth['password'] }}"
+#        force_basic_auth: true
+#        validate_certs: false
+#      register: query_organizations
+#
+#    - name: Set organization facts
+#      when: query_organizations['json']['results'] | length > 0
+#      ansible.builtin.set_fact:
+#        current_organizations: >-
+#          {{ query_organizations['json']['results'] }}
+#
+#    - name: >-
+#        Query organization access list: {{ user_role_item['organization'] }}
+#      vars:
+#        org_id: >-
+#          {{ current_organizations |
+#          selectattr('name', '==', user_role_item['organization']) |
+#          map(attribute='id') |
+#          first }}
+#        aap24_api_url: >-
+#          https://{{ controller_auth['host'] }}/api/v2/organizations/
+#      ansible.builtin.uri:
+#        url: >-
+#          {{ api['organizations'] | default(aap24_api_url) }}{{
+#          org_id }}/access_list/
+#        method: GET
+#        user: "{{ controller_auth['username'] }}"
+#        password: "{{ controller_auth['password'] }}"
+#        force_basic_auth: true
+#        validate_certs: false
+#      register: query_org_access
+#
+#    - name: Set current_org_access
+#      when: query_org_access['json']['results'] | length > 0
+#      ansible.builtin.set_fact:
+#        current_org_access: >-
+#          {{ query_org_access['json']['results'] }}
+#
+#    - name: Select user roles
+#      when:
+#        - direct_access_roles is defined
+#        - direct_access_roles | length == 1
+#      vars:
+#        direct_access_roles: >-
+#          {{ current_org_access |
+#          selectattr('username', '==', user_role_item['user']) |
+#          map(attribute='summary_fields.direct_access') }}
+#      ansible.builtin.set_fact:
+#        user_org_role_list: >-
+#          {{ direct_access_roles[0] |
+#          map(attribute='role.name') }}
+#
+#    - name: >-
+#        Grade organization: {{ the_organization }}
+#      ansible.builtin.assert:
+#        that: user_role_item['role'] | lower in user_org_role_list | lower
+#        success_msg: >-
+#          The '{{ user_role_item["user"] }}' user
+#          belongs to the '{{ the_organization }}' organization.
+#        fail_msg: >-
+#          {{ fail_mark | default('') }}The '{{ user_role_item["user"] }}' user
+#          does not belong to the '{{ the_organization }}' organization.
+#      register: grade_system_user_organization
+#
+#    - name: Update success_summary (system user belongs to organization)
+#      vars:
+#        the_success:
+#          - "{{ grade_system_user_organization['msg'] }}"
+#      ansible.builtin.set_fact:
+#        success_summary: >-
+#          {{ success_summary + the_success }}
+#
+#  rescue:
+#    - name: Update error_summary (system user does not belong to organization)
+#      vars:
+#        the_error:
+#          - "{{ grade_system_user_organization['msg'] }}"
+#      ansible.builtin.set_fact:
+#        error_summary: >-
+#          {{ error_summary + the_error }}

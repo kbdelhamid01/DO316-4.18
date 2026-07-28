@@ -1,0 +1,40 @@
+---
+- name: Project block
+  tags: job_template_project
+  vars:
+    actual: >-
+      {{ current_job_templates |
+      selectattr('name', '==', the_job_template_name) |
+      map(attribute='summary_fields.project.name') }}
+  block:
+    - name: Grade job template project
+      ansible.builtin.assert:
+        that: the_job_template['project'] == actual[0]
+        success_msg: >-
+          Expecting the
+          '{{ the_job_template_name }}' job template to use
+          the '{{ the_job_template["project"] }}' project
+          and got '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_job_template_name }}' job template to use
+          the '{{ the_job_template["project"] }}' project,
+          but got '{{ actual[0] }}'.
+      register: grade_project
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_project['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_project['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

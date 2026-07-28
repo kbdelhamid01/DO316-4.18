@@ -1,0 +1,223 @@
+---
+- name: Overwrite block
+  when: the_inventory['dynamic']['overwrite'] is defined
+  vars:
+    actual: >-
+      {{ current_inventory_sources |
+      selectattr('name', '==', inventory_source_name) |
+      map(attribute='overwrite') }}
+    expected: >-
+      {{ the_inventory['dynamic']['overwrite'] }}
+  block:
+    - name: Grade inventory source option (overwrite)
+      ansible.builtin.assert:
+        that: expected | bool == actual[0] | bool
+        success_msg: >-
+          Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected | bool }}' for the 'Overwrite'
+          option and got '{{ actual[0] | bool }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected | bool }}' for the 'Overwrite'
+          option, but got '{{ actual[0] | bool }}'.
+      register: grade_option_overwrite
+
+    - name: Update success_summary (correct value for overwrite option)
+      vars:
+        the_success:
+          - "{{ grade_option_overwrite['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect value for overwrite option)
+      vars:
+        the_error:
+          - "{{ grade_option_overwrite['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Overwrite variables block
+  when: the_inventory['dynamic']['overwrite_vars'] is defined
+  vars:
+    actual: >-
+      {{ current_inventory_sources |
+      selectattr('name', '==', inventory_source_name) |
+      map(attribute='overwrite_vars') }}
+    expected: >-
+      {{ the_inventory['dynamic']['overwrite_vars'] }}
+  block:
+    - name: Grade inventory source option (overwrite variables)
+      ansible.builtin.assert:
+        that: expected | bool == actual[0] | bool
+        success_msg: >-
+          Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected | bool }}' for the 'Overwrite variables'
+          option and got '{{ actual[0] | bool }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected | bool }}' for the 'Overwrite variables'
+          option, but got '{{ actual[0] | bool }}'.
+      register: grade_option_overwrite_vars
+
+    - name: >-
+        Update success_summary (correct value for overwrite variables option)
+      vars:
+        the_success:
+          - "{{ grade_option_overwrite_vars['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: >-
+        Update error_summary (incorrect value for overwrite variables option)
+      vars:
+        the_error:
+          - "{{ grade_option_overwrite_vars['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Update on launch block
+  when: the_inventory['dynamic']['update_on_launch'] is defined
+  vars:
+    actual: >-
+      {{ current_inventory_sources |
+      selectattr('name', '==', inventory_source_name) |
+      map(attribute='update_on_launch') }}
+    expected: >-
+      {{ the_inventory['dynamic']['update_on_launch'] }}
+  block:
+    - name: Grade inventory source option (update on launch)
+      ansible.builtin.assert:
+        that: expected | bool == actual[0] | bool
+        success_msg: >-
+          Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected | bool }}' for the 'Update on launch'
+          option and got '{{ actual[0] | bool }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected | bool }}' for the 'Update on launch'
+          option, but got '{{ actual[0] | bool }}'.
+      register: grade_option_update_on_launch
+
+    - name: >-
+        Update success_summary (correct value for update on launch option)
+      vars:
+        the_success:
+          - "{{ grade_option_update_on_launch['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: >-
+        Update error_summary (incorrect value for update on launch option)
+      vars:
+        the_error:
+          - "{{ grade_option_update_on_launch['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Cache timeout block
+  when:
+    - the_inventory['dynamic']['update_on_launch'] is defined
+    - the_inventory['dynamic']['update_cache_timeout'] is defined
+  vars:
+    actual_timeout: >-
+      {{ current_inventory_sources |
+      selectattr('name', '==', inventory_source_name) |
+      map(attribute='update_cache_timeout') |
+      first }}
+    expected_timeout: >-
+      {{ the_inventory['dynamic']['update_cache_timeout'] }}
+  block:
+    - name: Grade inventory source option (cache timeout)
+      ansible.builtin.assert:
+        that: actual_timeout == expected_timeout
+        success_msg: >-
+          Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected_timeout }}' seconds for the cache timeout
+          option and got '{{ actual_timeout }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected_timeout }}' seconds for the cache timeout
+          option, but got '{{ actual_timeout }}'.
+      register: grade_option_cache_timeout
+
+    - name: >-
+        Update success_summary (correct value for cache timeout)
+      vars:
+        the_success:
+          - "{{ grade_option_cache_timeout['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: >-
+        Update error_summary (incorrect value for cache timeout)
+      vars:
+        the_error:
+          - "{{ grade_option_cache_timeout['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Update on project update block
+  when: the_inventory['dynamic']['update_on_project_update'] is defined
+  vars:
+    actual: >-
+      {{ current_inventory_sources |
+      selectattr('name', '==', inventory_source_name) |
+      map(attribute='update_on_project_update') }}
+    expected: >-
+      {{ the_inventory['dynamic']['update_on_project_update'] }}
+  block:
+    - name: Grade inventory source option (update on project update)
+      ansible.builtin.assert:
+        that: expected | bool == actual[0] | bool
+        success_msg: >-
+          Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected | bool }}' for the 'Update on project
+          update' option and got '{{ actual[0] | bool }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ inventory_source_name }}' inventory source
+          to define '{{ expected | bool }}' for the 'Update on project
+          update' option, but got '{{ actual[0] | bool }}'.
+      register: grade_option_update_on_project_update
+
+    - name: >-
+        Update success_summary (correct value for update on project update
+        option)
+      vars:
+        the_success:
+          - "{{ grade_option_update_on_project_update['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: >-
+        Update error_summary (incorrect value for update on project update
+        option)
+      vars:
+        the_error:
+          - "{{ grade_option_update_on_project_update['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

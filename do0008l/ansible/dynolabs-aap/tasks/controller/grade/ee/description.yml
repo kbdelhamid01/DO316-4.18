@@ -1,0 +1,42 @@
+---
+- name: Block automation execution environment description
+  tags: description
+  vars:
+    actual: >-
+      {{ current_ees |
+      selectattr('name', '==', the_ee_name) |
+      map(attribute='description') }}
+  block:
+    - name: Grade automation execution environment description
+      ansible.builtin.assert:
+        that:
+          - actual[0] is defined
+          - the_ee['description'] == actual[0]
+        success_msg: >-
+          Expecting the '{{ the_ee_name }}'
+          automation execution environment to have the description
+          '{{ the_ee["description"] }}' and got
+          '{{ actual[0] | default("", true) }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ the_ee_name }}'
+          automation execution environment to have the description
+          '{{ the_ee["description"] }}', but got
+          '{{ actual[0] | default("", true) }}'.
+        register: grade_description
+
+    - name: Update success summary (correct description)
+      vars:
+        the_success:
+          - "{{ grade_description['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error summary (incorrect description)
+      vars:
+        the_error:
+          - "{{ grade_description['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

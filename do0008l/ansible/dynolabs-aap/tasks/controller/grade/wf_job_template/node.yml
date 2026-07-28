@@ -1,0 +1,948 @@
+---
+- name: Set facts block
+  when: current_wf_nodes is defined
+  tags: wf_job_template_visualizer
+  block:
+    - name: Set node_name for most nodes
+      when: node_item['unified_job_template'] is defined
+      ansible.builtin.set_fact:
+        node_name: "{{ node_item['unified_job_template'] }}"
+
+    - name: Set node_name for approval nodes
+      when:
+        - node_item['unified_job_template'] is not defined
+        - node_item['approval_node'] is defined
+        - node_item['approval_node']['name'] is defined
+      ansible.builtin.set_fact:
+        node_name: "{{ node_item['approval_node']['name'] }}"
+        node_timeout: >-
+          {{ node_item['approval_node']['timeout'] }}
+
+    - name: >-
+        Set node facts: {{ node_name }}
+      ansible.builtin.set_fact:
+        node_alias: "{{ node_item['identifier'] | default(omit) }}"
+        node_inventory: "{{ node_item['inventory'] | default(omit) }}"
+        node_type: >-
+          {% if node_item['type'] == 'project' %}
+            project_update
+          {% elif node_item['type'] == 'job_template' %}
+            job
+          {% elif node_item['type'] == 'inventory' %}
+            inventory_update
+          {% elif node_item['type'] == 'inventory_source' %}
+            inventory_update
+          {% elif node_item['type'] == 'workflow_approval' %}
+            workflow_approval
+          {% endif %}
+        node_success_node_identifiers: >-
+          {{ node_item['success_nodes'] | default([]) }}
+        node_failure_node_identifiers: >-
+          {{ node_item['failure_nodes'] | default([]) }}
+        node_always_node_identifiers: >-
+          {{ node_item['always_nodes'] | default([]) }}
+        node_success_node_ids: []
+        node_failure_node_ids: []
+        node_always_node_ids: []
+        node_credentials: "{{ node_item['credentials'] | default([]) }}"
+        node_use_alias: "{{ node_item['use_alias'] | default(true) }}"
+        node_extra_data: "{{ node_item['extra_data'] | default({}) }}"
+
+    - name: >-
+        Set nodes_using_name fact: {{ node_name }}
+      ansible.builtin.set_fact:
+        nodes_using_name: >-
+          {{ current_wf_nodes |
+          selectattr('summary_fields.unified_job_template.name',
+          '==', node_name) }}
+
+    - name: >-
+        Set nodes_using_alias fact: {{ node_alias }}
+      ansible.builtin.set_fact:
+        nodes_using_alias: >-
+          {{ current_wf_nodes |
+          selectattr('identifier', '==', node_alias) }}
+
+    - name: Fail if node not found using '{{ node_name }}' or '{{ node_alias }}'
+      ansible.builtin.assert:
+        that: >-
+          (nodes_using_name | length > 0)
+          or
+          (nodes_using_alias | length > 0)
+        success_msg: >-
+          A node was found using either the '{{ node_name }}' name
+          or the '{{ node_alias }}' alias.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Unable to find a node that uses
+          either the '{{ node_name }}' name or the '{{ node_alias }}' alias.
+      register: node_found
+
+  rescue:
+    - name: Unset current_node and current_node_name (node not found)
+      ansible.builtin.set_fact:
+        current_node: ""
+        current_node_name: ""
+
+    - name: Update error_summary (node not found)
+      when:
+        - node_found is defined
+        - node_found['failed'] is defined
+        - node_found['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ node_found['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block to set facts for current node
+  when:
+    - node_found is defined
+    - node_found['failed'] is defined
+    - node_found['failed'] | bool is false
+  tags: wf_job_template_visualizer
+  block:
+    - name: >-
+        Fail when project update node does not use node alias:
+        {{ node_alias }}
+      when:
+        - node_use_alias | bool is true
+        - nodes_using_alias | length == 0
+        - nodes_using_name | length > 0
+        - node_type is defined
+        - node_type | trim == 'project_update'
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}Although a node using the
+          '{{ node_name }}' project sync exists, no nodes use the
+          '{{ node_alias }}' node alias.
+      register: no_project_update_nodes_with_alias
+
+    - name: >-
+        Fail when job template node does not use node alias:
+        {{ node_alias }}
+      when:
+        - node_use_alias | bool is true
+        - nodes_using_alias | length == 0
+        - nodes_using_name | length > 0
+        - node_type is defined
+        - node_type | trim == 'job'
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}Although a node using the
+          '{{ node_name }}' job template exists, no nodes use the
+          '{{ node_alias }}' node alias.
+      register: no_job_template_nodes_with_alias
+
+    - name: >-
+        Fail when inventory source sync node does not use node alias:
+        {{ node_alias }}
+      when:
+        - node_use_alias | bool is true
+        - nodes_using_alias | length == 0
+        - nodes_using_name | length > 0
+        - node_type is defined
+        - node_type | trim == 'inventory_update'
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}Although a node using the
+          '{{ node_name }}' inventory source sync exists, no nodes use the
+          '{{ node_alias }}' node alias.
+      register: no_inventory_source_sync_nodes_with_alias
+
+    - name: >-
+        Fail when approval node does not use node alias:
+        {{ node_alias }}
+      when:
+        - node_use_alias | bool is true
+        - nodes_using_alias | length == 0
+        - nodes_using_name | length > 0
+        - node_type is defined
+        - node_type | trim == 'workflow_approval'
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}Although a node using the
+          '{{ node_name }}' approval name exists, no nodes use the
+          '{{ node_alias }}' node alias.
+      register: no_approval_nodes_with_alias
+
+    - name: >-
+        Set current_node by alias: {{ node_alias }}
+      when:
+        - node_use_alias | bool is true
+        - nodes_using_alias | length == 1
+      ansible.builtin.set_fact:
+        current_node: "{{ nodes_using_alias[0] }}"
+        current_node_name: "{{ node_alias }}"
+
+    - name: Update success_summary (node found using alias {{ node_alias }})
+      when:
+        - node_use_alias | bool is true
+        - nodes_using_alias | length == 1
+        - current_node is defined
+        - current_node != ''
+      vars:
+        custom_msg: >-
+          A node using the '{{ node_alias }}' node alias exists.
+        the_success:
+          - "{{ custom_msg }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+    - name: >-
+        Fail if current node not found using: {{ node_alias }}
+      when:
+        - node_use_alias | bool is true
+        - current_node is not defined
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}Unable to find only one node
+          that uses the '{{ node_alias }}' alias.
+      register: current_node_not_defined_by_alias
+
+    - name: >-
+        Set current_node by name: {{ node_name }}
+      when:
+        - node_use_alias | bool is false
+        - nodes_using_name | length == 1
+      ansible.builtin.set_fact:
+        current_node: "{{ nodes_using_name[0] }}"
+        current_node_name: "{{ node_name }}"
+
+    - name: Fail if current_node is not defined
+      when:
+        - current_node is not defined
+        - (nodes_using_name | length > 1) or (nodes_using_alias | length > 1)
+      ansible.builtin.fail:
+        msg: >-
+          {{ fail_mark | default('') }}Unable to find only one node
+          that uses the '{{ node_name }}' name or the '{{ node_name }}'
+          node alias.
+      register: current_node_not_defined
+
+    - name: Update success_summary (node found using name {{ node_name }})
+      when:
+        - node_use_alias | bool is false
+        - nodes_using_name | length == 1
+        - current_node is defined
+        - current_node != ''
+      vars:
+        custom_msg: >-
+          A node using the '{{ node_alias }}' name exists.
+        the_success:
+          - "{{ custom_msg }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Unset current_node and current_node_name
+      ansible.builtin.set_fact:
+        current_node: ""
+        current_node_name: ""
+
+    - name: Update error_summary (no project update nodes with alias)
+      when:
+        - no_project_update_nodes_with_alias is defined
+        - no_project_update_nodes_with_alias['failed'] is defined
+        - no_project_update_nodes_with_alias['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ no_project_update_nodes_with_alias['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (no job template nodes with alias)
+      when:
+        - no_job_template_nodes_with_alias is defined
+        - no_job_template_nodes_with_alias['failed'] is defined
+        - no_job_template_nodes_with_alias['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ no_job_template_nodes_with_alias['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (no inventory source sync nodes with alias)
+      when:
+        - no_inventory_source_sync_nodes_with_alias is defined
+        - no_inventory_source_sync_nodes_with_alias['failed'] is defined
+        - no_inventory_source_sync_nodes_with_alias['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ no_inventory_source_sync_nodes_with_alias['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (no approval nodes with alias)
+      when:
+        - no_approval_nodes_with_alias is defined
+        - no_approval_nodes_with_alias['failed'] is defined
+        - no_approval_nodes_with_alias['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ no_approval_nodes_with_alias['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (not able to select current node by alias)
+      when:
+        - current_node_not_defined_by_alias is defined
+        - current_node_not_defined_by_alias['failed'] is defined
+        - current_node_not_defined_by_alias['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ current_node_not_defined_by_alias['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (not able to select current node by name)
+      when:
+        - current_node_not_defined is defined
+        - current_node_not_defined['failed'] is defined
+        - current_node_not_defined['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ current_node_not_defined['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Node type block
+  when:
+    - current_wf_nodes is defined
+    - current_node is defined
+    - current_node != ''
+    - node_found['failed'] | bool is false
+  tags: wf_job_template_visualizer
+  vars:
+    actual: >-
+      {{ current_node.summary_fields.unified_job_template.unified_job_type }}
+  block:
+    - name: Grade node type
+      vars:
+        node_type_display:
+          project: project sync
+          project_update: project sync
+          job: job template
+          job_template: job template
+          inventory: inventory source sync
+          inventory_source: inventory source sync
+          workflow_approval: approval
+        expected_node_type: "{{ node_item['type'] }}"
+        expected_display: >-
+          {{ node_type_display[expected_node_type] }}
+        actual_display: >-
+          {{ node_type_display[actual] }}
+      ansible.builtin.assert:
+        that: expected_display == actual_display
+        success_msg: >-
+          Expecting the '{{ current_node_name }}'
+          node to be the '{{ expected_display }}' type
+          and got '{{ actual_display }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ current_node_name }}'
+          node to be the '{{ expected_display }}' type,
+          but got '{{ actual_display }}'.
+      register: grade_wf_node_type
+
+    - name: Update success_summary (correct node type)
+      vars:
+        the_success:
+          - "{{ grade_wf_node_type['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect node type)
+      vars:
+        the_error:
+          - "{{ grade_wf_node_type['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Convergence type block
+  when:
+    - current_wf_nodes is defined
+    - current_node is defined
+    - current_node != ''
+    - node_found['failed'] | bool is false
+    - node_item['all_parents_must_converge'] is defined
+  tags: wf_job_template_visualizer
+  vars:
+    convergence_type: "{{ node_item['all_parents_must_converge'] }}"
+    actual: >-
+      {{ current_node['all_parents_must_converge'] }}
+    actual_desc: >-
+      {% if actual | bool is true %}
+        All
+      {% else %}
+        Any
+      {% endif %}
+    convergence_desc: >-
+      {% if convergence_type | bool is true %}
+        All
+      {% else %}
+        Any
+      {% endif %}
+  block:
+    - name: Grade convergence type
+      ansible.builtin.assert:
+        that: actual | bool == convergence_type | bool
+        success_msg: >-
+          Expecting the '{{ current_node_name }}'
+          node to define the '{{ convergence_desc | trim }}' convergence type
+          and got '{{ actual_desc | trim }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ current_node_name }}'
+          node to define the '{{ convergence_desc | trim }}' convergence type,
+          but got '{{ actual_desc | trim }}'.
+      register: grade_wf_convergence_type
+
+    - name: Update success_summary (correct node convergence type)
+      vars:
+        the_success:
+          - "{{ grade_wf_convergence_type['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect node convergence type)
+      vars:
+        the_error:
+          - "{{ grade_wf_convergence_type['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Inventory block
+  when:
+    - node_inventory is defined
+    - current_node['summary_fields']['inventory'] is defined
+  tags: wf_job_template_visualizer
+  vars:
+    actual_inventory_name: >-
+      {{ current_node['summary_fields']['inventory']['name'] }}
+  block:
+    - name: Grade node inventory
+      ansible.builtin.assert:
+        that: node_inventory == actual_inventory_name
+        success_msg: >-
+          Expecting the '{{ current_node_name }}'
+          node to define the '{{ node_inventory }}' inventory
+          and got '{{ actual_inventory_name }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ current_node_name }}'
+          node to define the '{{ node_inventory }}' inventory,
+          but got '{{ actual_inventory_name }}'.
+      register: grade_wf_inventory
+
+    - name: Update success_summary (correct node inventory)
+      vars:
+        the_success:
+          - "{{ grade_wf_inventory['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect node inventory)
+      vars:
+        the_error:
+          - "{{ grade_wf_inventory['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Approval timeout block
+  when:
+    - node_type is defined
+    - node_type | trim == 'workflow_approval'
+    - node_timeout is defined
+    - current_node['summary_fields'] is defined
+    - current_node['summary_fields']['unified_job_template'] is defined
+    - current_node['summary_fields']['unified_job_template']['timeout'] is defined
+  tags: wf_job_template_visualizer
+  vars:
+    actual_timeout: >-
+      {{ current_node['summary_fields']['unified_job_template']['timeout'] }}
+    actual_timeout_min: >-
+      {{ actual_timeout | int // 60 }}
+    actual_timeout_sec: >-
+      {{ actual_timeout | int % 60 }}
+    actual_timeout_msg: >-
+      {% if actual_timeout_sec == "0" %}
+        '{{ actual_timeout_min }}' minutes
+      {% else %}
+        '{{ actual_timeout_min }}' minutes and '{{ actual_timeout_sec }}' seconds
+      {% endif %}
+    node_timeout_min: >-
+      {{ node_timeout | int // 60 }}
+    node_timeout_sec: >-
+      {{ node_timeout | int % 60 }}
+    node_timeout_msg: >-
+      {% if node_timeout_sec == "0" %}
+        '{{ node_timeout_min }}' minutes
+      {% else %}
+        '{{ node_timeout_min }}' minutes and '{{ node_timeout_sec }}' seconds
+      {% endif %}
+  block:
+    - name: Grade node timeout
+      ansible.builtin.assert:
+        that: node_timeout == actual_timeout
+        success_msg: >-
+          Expecting the '{{ current_node_name }}'
+          node to define a timeout value of {{ node_timeout_msg | trim }}
+          and got {{ actual_timeout_msg | trim }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ current_node_name }}'
+          node to define a timeout value of {{ node_timeout_msg | trim }},
+          but got {{ actual_timeout_msg | trim }}.
+      register: grade_wf_timeout
+
+    - name: Update success_summary (correct node timout)
+      vars:
+        the_success:
+          - "{{ grade_wf_timeout['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect node timeout)
+      vars:
+        the_error:
+          - "{{ grade_wf_timeout['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Node extra data block
+  when:
+    - node_type is defined
+    - node_type | trim == 'job'
+    - node_extra_data is defined
+    - node_extra_data != {}
+    - current_node['extra_data'] is defined
+  tags: wf_job_template_visualizer
+  vars:
+    actual_extra_data: >-
+      {{ current_node['extra_data'] }}
+  block:
+    - name: Show actual_extra_data
+      ansible.builtin.debug:
+        var: actual_extra_data
+
+    - name: Grade node variables
+      ansible.builtin.assert:
+        that: node_extra_data == actual_extra_data
+        success_msg: >-
+          Expecting the '{{ current_node_name }}'
+          node to define the following variables '{{ node_extra_data }}'
+          and got '{{ actual_extra_data }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ current_node_name }}'
+          node to define the following variables '{{ node_extra_data }}',
+          but got '{{ actual_extra_data }}'.
+      register: grade_wf_extra_data
+
+    - name: Update success_summary (correct node variables)
+      vars:
+        the_success:
+          - "{{ grade_wf_extra_data['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect node variables)
+      vars:
+        the_error:
+          - "{{ grade_wf_extra_data['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Success node block
+  when:
+    - current_wf_nodes is defined
+    - current_node is defined
+    - current_node != ''
+    - node_found['failed'] | bool is false
+    - node_success_node_identifiers | length > 0
+  tags: wf_job_template_visualizer
+  vars:
+    integer_ids: "{{ current_node['success_nodes'] }}"
+  block:
+    - name: Update node_success_node_ids
+      when: >-
+          (current_wf_nodes |
+          selectattr('summary_fields.unified_job_template.name', '==',
+          success_item) |
+          map(attribute='id') |
+          length > 0)
+          or
+          (current_wf_nodes |
+          selectattr('identifier', '==', success_item) |
+          map(attribute='id') |
+          length > 0)
+      vars:
+        the_id: >-
+          {{ current_wf_nodes |
+          selectattr('summary_fields.unified_job_template.name', '==',
+          success_item) |
+          map(attribute='id') }}
+        the_identifier_id: >-
+          {{ current_wf_nodes |
+          selectattr('identifier', '==', success_item) |
+          map(attribute='id') }}
+        temp_id: >-
+          {% if the_id | length == 1 %}
+            {{ the_id[0] }}
+          {% elif the_identifier_id | length == 1 %}
+            {{ the_identifier_id[0] }}
+          {% endif %}
+        new_success_node_id:
+          - "{{ temp_id | trim }}"
+      ansible.builtin.set_fact:
+        node_success_node_ids: >-
+          {{ node_success_node_ids + new_success_node_id }}
+      loop: "{{ node_success_node_identifiers }}"
+      loop_control:
+        loop_var: success_item
+
+    - name: Reset actual_ids
+      ansible.builtin.set_fact:
+        actual_ids: []
+
+    - name: >-
+        Fail if the '{{ current_node_name }}' node does not have the correct
+        number of 'on success' nodes
+      ansible.builtin.assert:
+        that: node_success_node_identifiers | length == integer_ids | length
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ current_node_name }}' node
+          does not have the correct number of 'on success' nodes.
+      register: incorrect_success_node_count
+
+    # This is a hack to convert the items in the 'integer_ids' list from
+    # integers to strings.
+    - name: Update actual_ids
+      vars:
+        new_id_temp: "{{ id_item }}:"
+        new_id:
+          - "{{ new_id_temp | regex_replace(':') }}"
+      ansible.builtin.set_fact:
+        actual_ids: >-
+          {{ actual_ids + new_id }}
+      loop: "{{ integer_ids }}"
+      loop_control:
+        loop_var: id_item
+
+    - name: Grade node success nodes
+      vars:
+        unique_actual_ids: "{{  actual_ids | unique }}"
+        unique_expected_ids: "{{ node_success_node_ids | unique }}"
+        node_id_differences: >-
+          {{ unique_expected_ids | symmetric_difference(unique_actual_ids) }}
+      ansible.builtin.assert:
+        that: node_id_differences | length == 0
+        success_msg: >-
+          The '{{ current_node_name }}' node
+          defines the correct 'on success' nodes.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ current_node_name }}' node
+          does not define the correct 'on success' nodes.
+      register: grade_wf_node_success_nodes
+
+    - name: Update success_summary (correct node success nodes)
+      vars:
+        the_success:
+          - "{{ grade_wf_node_success_nodes['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect success node count)
+      when:
+        - incorrect_success_node_count is defined
+        - incorrect_success_node_count['failed'] is defined
+        - incorrect_success_node_count['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ incorrect_success_node_count['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (incorrect node success nodes)
+      when:
+        - grade_wf_node_success_nodes is defined
+        - grade_wf_node_success_nodes['failed'] is defined
+        - grade_wf_node_success_nodes['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_wf_node_success_nodes['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Failure node block
+  when:
+    - current_wf_nodes is defined
+    - current_node is defined
+    - current_node != ''
+    - node_found['failed'] | bool is false
+    - node_failure_node_identifiers | length > 0
+  tags: wf_job_template_visualizer
+  vars:
+    integer_ids: "{{ current_node['failure_nodes'] }}"
+  block:
+    - name: Update node_failure_node_ids
+      when: >-
+          (current_wf_nodes |
+          selectattr('summary_fields.unified_job_template.name', '==',
+          failure_item) |
+          map(attribute='id') |
+          length > 0)
+          or
+          (current_wf_nodes |
+          selectattr('identifier', '==', failure_item) |
+          map(attribute='id') |
+          length > 0)
+      vars:
+        the_id: >-
+          {{ current_wf_nodes |
+          selectattr('summary_fields.unified_job_template.name', '==',
+          failure_item) |
+          map(attribute='id') }}
+        the_identifier_id: >-
+          {{ current_wf_nodes |
+          selectattr('identifier', '==', failure_item) |
+          map(attribute='id') }}
+        temp_id: >-
+          {% if the_id | length == 1 %}
+            {{ the_id[0] }}
+          {% elif the_identifier_id | length == 1 %}
+            {{ the_identifier_id[0] }}
+          {% endif %}
+        new_failure_node_id:
+          - "{{ temp_id | trim }}"
+      ansible.builtin.set_fact:
+        node_failure_node_ids: >-
+          {{ node_failure_node_ids + new_failure_node_id }}
+      loop: "{{ node_failure_node_identifiers }}"
+      loop_control:
+        loop_var: failure_item
+
+    - name: Reset actual_ids
+      ansible.builtin.set_fact:
+        actual_ids: []
+
+    - name: >-
+        Fail if the '{{ current_node_name }}' node does not have the correct
+        number of 'on failure' nodes
+      ansible.builtin.assert:
+        that: node_failure_node_identifiers | length == integer_ids | length
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ current_node_name }}' node
+          does not have the correct number of 'on failure' nodes.
+      register: incorrect_failure_node_count
+
+    # This is a hack to convert the items in the 'integer_ids' list from
+    # integers to strings.
+    - name: Update actual_ids
+      vars:
+        new_id_temp: "{{ id_item }}:"
+        new_id:
+          - "{{ new_id_temp | regex_replace(':') }}"
+      ansible.builtin.set_fact:
+        actual_ids: >-
+          {{ actual_ids + new_id }}
+      loop: "{{ integer_ids }}"
+      loop_control:
+        loop_var: id_item
+
+    - name: Grade node failure nodes
+      vars:
+        unique_actual_ids: "{{  actual_ids | unique }}"
+        unique_expected_ids: "{{ node_failure_node_ids | unique }}"
+        node_id_differences: >-
+          {{ unique_expected_ids | symmetric_difference(unique_actual_ids) }}
+      ansible.builtin.assert:
+        that: node_id_differences | length == 0
+        success_msg: >-
+          The '{{ current_node_name }}' node
+          defines the correct 'on failure' nodes.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ current_node_name }}' node
+          does not define the correct 'on failure' nodes.
+      register: grade_wf_node_failure_nodes
+
+    - name: Update success_summary (correct node failure nodes)
+      vars:
+        the_success:
+          - "{{ grade_wf_node_failure_nodes['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect failure node count)
+      when:
+        - incorrect_failure_node_count is defined
+        - incorrect_failure_node_count['failed'] is defined
+        - incorrect_failure_node_count['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ incorrect_failure_node_count['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (incorrect node failure nodes)
+      when:
+        - grade_wf_node_failure_nodes is defined
+        - grade_wf_node_failure_nodes['failed'] is defined
+        - grade_wf_node_failure_nodes['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_wf_node_failure_nodes['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Always node block
+  when:
+    - current_wf_nodes is defined
+    - current_node is defined
+    - current_node != ''
+    - node_found['failed'] | bool is false
+    - node_always_node_identifiers | length > 0
+  tags: wf_job_template_visualizer
+  vars:
+    integer_ids: "{{ current_node['always_nodes'] }}"
+  block:
+    - name: Update node_always_node_ids
+      when: >-
+          (current_wf_nodes |
+          selectattr('summary_fields.unified_job_template.name', '==',
+          always_item) |
+          map(attribute='id') |
+          length > 0)
+          or
+          (current_wf_nodes |
+          selectattr('identifier', '==', always_item) |
+          map(attribute='id') |
+          length > 0)
+      vars:
+        the_id: >-
+          {{ current_wf_nodes |
+          selectattr('summary_fields.unified_job_template.name', '==',
+          always_item) |
+          map(attribute='id') }}
+        the_identifier_id: >-
+          {{ current_wf_nodes |
+          selectattr('identifier', '==', always_item) |
+          map(attribute='id') }}
+        temp_id: >-
+          {% if the_id | length == 1 %}
+            {{ the_id[0] }}
+          {% elif the_identifier_id | length == 1 %}
+            {{ the_identifier_id[0] }}
+          {% endif %}
+        new_always_node_id:
+          - "{{ temp_id | trim }}"
+      ansible.builtin.set_fact:
+        node_always_node_ids: >-
+          {{ node_always_node_ids + new_always_node_id }}
+      loop: "{{ node_always_node_identifiers }}"
+      loop_control:
+        loop_var: always_item
+
+    - name: Reset actual_ids
+      ansible.builtin.set_fact:
+        actual_ids: []
+
+    - name: >-
+        Fail if the '{{ current_node_name }}' node does not have the correct
+        number of 'always' nodes
+      ansible.builtin.assert:
+        that: node_always_node_identifiers | length == integer_ids | length
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ current_node_name }}' node
+          does not have the correct number of 'always' nodes.
+      register: incorrect_always_node_count
+
+    # This is a hack to convert the items in the 'integer_ids' list from
+    # integers to strings.
+    - name: Update actual_ids
+      vars:
+        new_id_temp: "{{ id_item }}:"
+        new_id:
+          - "{{ new_id_temp | regex_replace(':') }}"
+      ansible.builtin.set_fact:
+        actual_ids: >-
+          {{ actual_ids + new_id }}
+      loop: "{{ integer_ids }}"
+      loop_control:
+        loop_var: id_item
+
+    - name: Grade node always nodes
+      vars:
+        unique_actual_ids: "{{  actual_ids | unique }}"
+        unique_expected_ids: "{{ node_always_node_ids | unique }}"
+        node_id_differences: >-
+          {{ unique_expected_ids | symmetric_difference(unique_actual_ids) }}
+      ansible.builtin.assert:
+        that: node_id_differences | length == 0
+        success_msg: >-
+          The '{{ current_node_name }}' node
+          defines the correct 'always' nodes.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ current_node_name }}' node
+          does not define the correct 'always' nodes.
+      register: grade_wf_node_always_nodes
+
+    - name: Update success_summary (correct node always nodes)
+      vars:
+        the_success:
+          - "{{ grade_wf_node_always_nodes['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect always node count)
+      when:
+        - incorrect_always_node_count is defined
+        - incorrect_always_node_count['failed'] is defined
+        - incorrect_always_node_count['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ incorrect_always_node_count['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary (incorrect node always nodes)
+      when:
+        - grade_wf_node_always_nodes is defined
+        - grade_wf_node_always_nodes['failed'] is defined
+        - grade_wf_node_always_nodes['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_wf_node_always_nodes['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

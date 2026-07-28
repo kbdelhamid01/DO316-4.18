@@ -1,0 +1,113 @@
+---
+- name: >-
+    Add workflow template: {{ the_workflow_template['name'] }}
+  ansible.controller.workflow_job_template:
+    controller_host: >-
+      {{ controller_auth['host'] }}
+    controller_username: >-
+      {{ controller_auth['username'] }}
+    controller_password: >-
+      {{ controller_auth['password'] }}
+    validate_certs: false
+    name: >-
+      {{ the_workflow_template['name'] }}
+    description: >-
+      {{ the_workflow_template['description'] | default(omit) }}
+    allow_simultaneous: >-
+      {{ the_workflow_template['allow_simultaneous'] | default(omit) }}
+    ask_inventory_on_launch: >-
+      {{ the_workflow_template['ask_inventory_on_launch'] |
+      default(omit) }}
+    ask_limit_on_launch: >-
+      {{ the_workflow_template['ask_limit_on_launch'] | default(omit) }}
+    ask_scm_branch_on_launch: >-
+      {{ the_workflow_template['ask_scm_branch_on_launch'] |
+      default(omit) }}
+    ask_variables_on_launch: >-
+      {{ the_workflow_template['ask_variables_on_launch'] |
+      default(omit) }}
+    destroy_current_schema: >-
+      {{ the_workflow_template['destroy_current_schema'] |
+      default(false) }}
+    extra_vars: >-
+      {{ the_workflow_template['extra_vars'] | default(omit) }}
+    inventory: >-
+      {{ the_workflow_template['inventory'] | default(omit) }}
+    labels: >-
+      {{ the_workflow_template['labels'] | default(omit) }}
+    limit: >-
+      {{ the_workflow_template['limit'] | default(omit) }}
+    notification_templates_approvals: >-
+      {{ the_workflow_template['notification_templates_approvals'] |
+      default(omit) }}
+    notification_templates_error: >-
+      {{ the_workflow_template['notification_templates_error'] |
+      default(omit) }}
+    notification_templates_started: >-
+      {{ the_workflow_template['notification_templates_started'] |
+      default(omit) }}
+    notification_templates_success: >-
+      {{ the_workflow_template['notification_templates_success'] |
+      default(omit) }}
+    organization: >-
+      {{ the_workflow_template['organization'] | default(omit) }}
+    schema: >-
+      {{ defined_schema | default(omit) }}
+    scm_branch: >-
+      {{ the_workflow_template['scm_branch'] | default(omit) }}
+    survey_enabled: >-
+      {{ the_workflow_template['survey_enabled'] | default(omit) }}
+    survey_spec: >-
+      {{ the_workflow_template['survey_spec'] | default(omit) }}
+    webhook_credential: >-
+      {{ the_workflow_template['webhook_credential'] | default(omit) }}
+    webhook_service: >-
+      {{ the_workflow_template['webhook_service'] | default(omit) }}
+    state: present
+  register: add_resource
+
+- name: Set defined_resource and the_object
+  ansible.builtin.set_fact:
+    defined_resource: "{{ the_workflow_template }}"
+    the_object: >-
+      on the '{{ the_workflow_template["name"] }}' workflow job template
+
+- name: >-
+    Assign user role: {{ defined_resource['name'] }}
+  when: defined_resource['user_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["user"] }}' user
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['user_roles'] }}"
+  loop_control:
+    loop_var: role_item
+
+- name: >-
+    Assign team role: {{ defined_resource['name'] }}
+  when: defined_resource['team_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["team"] }}' team
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['team_roles'] }}"
+  loop_control:
+    loop_var: role_item
+
+- name: Include wf_job_template_node.yml
+  ansible.builtin.include_tasks:
+    file: wf_job_template_node.yml
+  loop: "{{ the_workflow_template['nodes'] }}"
+  loop_control:
+    loop_var: node_item
+    label: >-
+      Creating workflow node: {{ node_item['identifier'] }}
+
+- name: Include wf_node_connections.yml
+  ansible.builtin.include_tasks:
+    file: wf_node_connections.yml
+  loop: "{{ the_workflow_template['nodes'] }}"
+  loop_control:
+    loop_var: link_item
+    label: >-
+      Creating links from workflow node: {{ link_item['identifier'] }}

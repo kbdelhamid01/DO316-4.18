@@ -1,0 +1,121 @@
+---
+- name: Query survey block
+  tags: job_template_survey
+  block:
+    - name: Set survey_spec_url fact
+      vars:
+        survey_spec_path: >-
+          {{ current_job_templates |
+          selectattr('name', '==', the_job_template_name) |
+          map(attribute='related.survey_spec') |
+          first }}
+      ansible.builtin.set_fact:
+        survey_spec_url: >-
+          https://{{ controller_auth['host'] }}{{ survey_spec_path }}
+
+    - name: Query for job template survey specification
+      ansible.builtin.uri:
+        url: "{{ survey_spec_url }}"
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+        validate_certs: false
+      register: query_survey_spec
+
+    - name: Fail if no survey is defined
+      ansible.builtin.assert:
+        that:
+          - query_survey_spec['json']['spec'] is defined
+          - query_survey_spec['json']['spec'] | length > 0
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_job_template_name }}'
+          job template does not define a survey.
+      register: no_survey_found
+
+    - name: Set job_template_survey_spec
+      ansible.builtin.set_fact:
+        job_template_survey_spec: "{{ query_survey_spec['json']['spec'] }}"
+
+  rescue:
+    - name: Update error_summary (no survey)
+      when:
+        - no_survey_found is defined
+        - no_survey_found['failed'] is defined
+        - no_survey_found['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ no_survey_found['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Survey enabled block
+  when: job_template_survey_spec is defined
+  tags: job_template_survey
+  block:
+    - name: Grade survey enabled
+      vars:
+        expected: "{{ the_job_template['survey_enabled'] }}"
+        actual: >-
+          {{ current_job_templates |
+          selectattr('name', '==', the_job_template_name) |
+          map(attribute='survey_enabled') |
+          first }}
+        expected_enabled_message: >-
+          {% if expected | bool == true %}
+            enabled
+          {% else %}
+            disabled
+          {% endif %}
+        actual_enabled_message: >-
+          {% if actual | bool == true %}
+            enabled
+          {% else %}
+            disabled
+          {% endif %}
+      ansible.builtin.assert:
+        that: actual | bool == expected | bool
+        success_msg: >-
+          Expecting the survey for the
+          '{{ the_job_template_name }}' job template to be
+          '{{ expected_enabled_message | trim }}'
+          and got '{{ actual_enabled_message | trim }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the survey for the
+          '{{ the_job_template_name }}' job template to be
+          '{{ expected_enabled_message | trim }}',
+          but got '{{ actual_enabled_message | trim }}'.
+      register: grade_survey_enabled
+
+    - name: Update success_summary (survey enabled)
+      vars:
+        the_success:
+          - "{{ grade_survey_enabled['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (survey not enabled/disabled correctly)
+      when:
+        - grade_survey_enabled is defined
+        - grade_survey_enabled['failed'] is defined
+        - grade_survey_enabled['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ grade_survey_enabled['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Grade survey questions
+  when: job_template_survey_spec is defined
+  tags: job_template_survey
+  ansible.builtin.include_tasks: survey.yml
+  loop: "{{ the_job_template['survey_spec']['spec'] }}"
+  loop_control:
+    label: >-
+      Grading the '{{ survey_item["question_name"] }}' survey question
+      for the '{{ the_job_template_name }}' job template.
+    loop_var: survey_item

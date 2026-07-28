@@ -1,0 +1,38 @@
+{
+ "collection_info": {
+  "namespace": "redhat",
+  "name": "openshift_virtualization",
+  "version": "1.2.3",
+  "authors": [
+   "KubeVirt Project (kubevirt.io)"
+  ],
+  "readme": "README.md",
+  "tags": [
+   "api",
+   "k8s",
+   "kubernetes",
+   "kubevirt",
+   "virtualization",
+   "cloud",
+   "infrastructure"
+  ],
+  "description": "Lean Ansible bindings for OpenShift Virtualization",
+  "license": [],
+  "license_file": "LICENSE",
+  "dependencies": {
+   "kubernetes.core": ">=3.0.1"
+  },
+  "repository": "https://github.com/kubevirt/kubevirt.core",
+  "documentation": "https://docs.openshift.com/container-platform/latest/virt/about_virt/about-virt.html",
+  "homepage": "https://www.redhat.com/en/technologies/cloud-computing/openshift/virtualization",
+  "issues": "https://github.com/kubevirt/kubevirt.core/issues"
+ },
+ "file_manifest_file": {
+  "name": "FILES.json",
+  "ftype": "file",
+  "chksum_type": "sha256",
+  "chksum_sha256": "ad2de322cf74fb2c320c214eea54fe4a9ff0b76a87caf5ee987782f44887a871",
+  "format": 1
+ },
+ "format": 1
+}

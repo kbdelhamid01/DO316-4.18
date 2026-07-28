@@ -1,0 +1,40 @@
+---
+- name: >-
+    Add user: {{ the_user['username'] }}
+  vars:
+    is_superuser: "{% if the_user['user_type'] == 'superuser' %}true{% else %}false{% endif %}"
+    is_system_auditor: "{% if the_user['user_type'] == 'system_auditor' %}true{% else %}false{% endif %}"
+  ansible.controller.user:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    username: "{{ the_user['username'] }}"
+    first_name: "{{ the_user['first_name'] | default(omit) }}"
+    last_name: "{{ the_user['last_name'] | default(omit) }}"
+    email: "{{ the_user['email'] | default(omit) }}"
+    password: "{{ the_user['password'] }}"
+    update_secrets: "{{ the_user['update_secrets'] | default(false) }}"
+    is_superuser: "{{ is_superuser | default(false) }}"
+    is_system_auditor: "{{ is_system_auditor | default(false) }}"
+    state: present
+
+- name: >-
+    Assign user roles: {{ the_user['username'] }}
+  when: the_user['user_roles'] is defined
+  vars:
+    the_user_or_team: to the '{{ the_user["username"] }}' user
+    the_object: >-
+      {% if role_item["organization"] is defined %}
+        on the '{{ role_item["organization"] }}' organization
+      {% elif role_item["target_team"] is defined %}
+        on the '{{ role_item["target_team"] }}' team
+      {% endif %}
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ the_user['user_roles'] }}"
+  loop_control:
+    label: >-
+      Adding the '{{ role_item["role"] }}' role
+      {{ the_user_or_team | default(omit) | trim }}
+      {{ the_object | default(omit) | trim }}
+    loop_var: role_item

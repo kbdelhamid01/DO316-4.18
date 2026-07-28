@@ -1,0 +1,20 @@
+---
+- name: Query for job templates
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/job_templates/
+  ansible.builtin.uri:
+    url: "{{ api['job_templates'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_job_templates
+  tags: always
+
+- name: Set job_template facts
+  ansible.builtin.set_fact:
+    current_job_templates: "{{ query_job_templates['json']['results'] }}"
+  when: query_job_templates['json']['results'] | length > 0
+  tags: always

@@ -1,0 +1,384 @@
+---
+- name: Set actual email configuration facts
+  when:
+    - actual_template is defined
+    - actual_template | length == 1
+    - actual_configuration is defined
+    - actual_configuration | length == 1
+  vars:
+    actual_template: >-
+      {{ current_notification_templates |
+      selectattr('name', '==', the_notification_template_name) }}
+    actual_configuration: >-
+      {{ actual_template |
+      map(attribute='notification_configuration') }}
+  tags: notification_template_type
+  ansible.builtin.set_fact:
+    actual_username: >-
+      {{ actual_configuration[0]['username'] | default(omit) }}
+    actual_password: >-
+      {{ actual_configuration[0]['password'] | default(omit) }}
+    actual_host: >-
+      {{ actual_configuration[0]['host'] }}
+    actual_recipients: >-
+      {{ actual_configuration[0]['recipients'] }}
+    actual_sender: >-
+      {{ actual_configuration[0]['sender'] }}
+    actual_port: >-
+      {{ actual_configuration[0]['port'] }}
+    actual_timeout: >-
+      {{ actual_configuration[0]['timeout'] }}
+    actual_use_ssl: >-
+      {{ actual_configuration[0]['use_ssl'] | default(omit) }}
+    actual_use_tls: >-
+      {{ actual_configuration[0]['use_tls'] | default(omit) }}
+    expected_configuration: >-
+      {{ the_notification_template['notification_configuration'] }}
+
+- name: Block email username
+  when:
+    - expected_configuration['username'] is defined
+    - expected_configuration['username'] != ''
+  vars:
+    expected: "{{ expected_configuration['username'] }}"
+  tags: notification_template_type
+  block:
+    - name: Grade email username
+      ansible.builtin.assert:
+        that: expected == actual_username
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' username and got
+          '{{ actual_username }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' username, but got
+          '{{ actual_username }}'.
+      register: grade_email_username
+
+    - name: Update success_summary (correct email username)
+      vars:
+        the_success:
+          - "{{ grade_email_username['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect email username)
+      vars:
+        the_error:
+          - "{{ grade_email_username['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block email password
+  when:
+    - expected_configuration['password'] is defined
+    - expected_configuration['password'] != ''
+  vars:
+    expected: "{{ expected_configuration['password'] }}"
+  tags: notification_template_type
+  block:
+    - name: Grade email password
+      ansible.builtin.assert:
+        that: expected == actual_password
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' password and got
+          '{{ actual_password }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' password, but got
+          '{{ actual_password }}'.
+      register: grade_email_password
+
+    - name: Update success_summary (correct email password)
+      vars:
+        the_success:
+          - "{{ grade_email_password['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect email password)
+      vars:
+        the_error:
+          - "{{ grade_email_password['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block email host
+  when: expected_configuration['host'] is defined
+  vars:
+    expected: "{{ expected_configuration['host'] }}"
+  tags: notification_template_type
+  block:
+    - name: Grade email host
+      ansible.builtin.assert:
+        that: expected == actual_host
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' host and got
+          '{{ actual_host }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' host, but got
+          '{{ actual_host }}'.
+      register: grade_email_host
+
+    - name: Update success_summary (correct email host)
+      vars:
+        the_success:
+          - "{{ grade_email_host['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect email host)
+      vars:
+        the_error:
+          - "{{ grade_email_host['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block email recipients
+  when: expected_configuration['recipients'] is defined
+  vars:
+    expected: "{{ expected_configuration['recipients'] }}"
+    differences: >-
+      {{ expected | symmetric_difference(actual_recipients) }}
+  tags: notification_template_type
+  block:
+    - name: Grade email recipients
+      ansible.builtin.assert:
+        that: differences | length == 0
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the {{ expected }} recipients and got
+          {{ actual_recipients }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the {{ expected }} recipients, but got
+          {{ actual_recipients }}.
+      register: grade_email_recipients
+
+    - name: Update success_summary (correct email recipients)
+      vars:
+        the_success:
+          - "{{ grade_email_recipients['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect email recipients)
+      vars:
+        the_error:
+          - "{{ grade_email_recipients['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block email sender
+  when: expected_configuration['sender'] is defined
+  vars:
+    expected: "{{ expected_configuration['sender'] }}"
+  tags: notification_template_type
+  block:
+    - name: Grade email sender
+      ansible.builtin.assert:
+        that: expected == actual_sender
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' sender and got
+          '{{ actual_sender }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' sender, but got
+          '{{ actual_sender }}'.
+      register: grade_email_sender
+
+    - name: Update success_summary (correct email sender)
+      vars:
+        the_success:
+          - "{{ grade_email_sender['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect email sender)
+      vars:
+        the_error:
+          - "{{ grade_email_sender['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block email port
+  when: expected_configuration['port'] is defined
+  vars:
+    expected: "{{ expected_configuration['port'] }}"
+  tags: notification_template_type
+  block:
+    - name: Grade email port
+      ansible.builtin.assert:
+        that: expected == actual_port
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' port and got
+          '{{ actual_port }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected }}' port, but got
+          '{{ actual_port }}'.
+      register: grade_email_port
+
+    - name: Update success_summary (correct email port)
+      vars:
+        the_success:
+          - "{{ grade_email_port['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect email port)
+      vars:
+        the_error:
+          - "{{ grade_email_port['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block email timeout
+  when: expected_configuration['timeout'] is defined
+  vars:
+    expected: "{{ expected_configuration['timeout'] }}"
+  tags: notification_template_type
+  block:
+    - name: Grade email timeout
+      ansible.builtin.assert:
+        that: expected == actual_timeout
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define a timeout of '{{ expected }}' seconds and got
+          '{{ actual_timeout }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define a timeout of '{{ expected }}' seconds, but got
+          '{{ actual_timeout }}'.
+      register: grade_email_timeout
+
+    - name: Update success_summary (correct email timeout)
+      vars:
+        the_success:
+          - "{{ grade_email_timeout['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect email timeout)
+      vars:
+        the_error:
+          - "{{ grade_email_timeout['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block email use SSL
+  when: expected_configuration['use_ssl'] is defined
+  vars:
+    expected: "{{ expected_configuration['use_ssl'] }}"
+  tags: notification_template_type
+  block:
+    - name: Grade email use SSL
+      ansible.builtin.assert:
+        that: expected == actual_use_ssl
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected | bool }}' value for the use SSL option
+          and got '{{ actual_use_ssl | bool }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected | bool }}' value for the use SSL option,
+          but got '{{ actual_use_ssl | bool }}'.
+      register: grade_email_use_ssl
+
+    - name: Update success_summary (correct email use SSL value)
+      vars:
+        the_success:
+          - "{{ grade_email_use_ssl['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect email use SSL value)
+      vars:
+        the_error:
+          - "{{ grade_email_use_ssl['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block email use TLS
+  when: expected_configuration['use_tls'] is defined
+  vars:
+    expected: "{{ expected_configuration['use_tls'] }}"
+  tags: notification_template_type
+  block:
+    - name: Grade email use TLS
+      ansible.builtin.assert:
+        that: expected | bool == actual_use_tls | bool
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected | bool }}' value for the use TLS option
+          and got '{{ actual_use_tls | bool }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to define the '{{ expected | bool }}' value for the use TLS option,
+          but got '{{ actual_use_tls | bool }}'.
+      register: grade_email_use_tls
+
+    - name: Update success_summary (correct email use TLS value)
+      vars:
+        the_success:
+          - "{{ grade_email_use_tls['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect email use TLS value)
+      vars:
+        the_error:
+          - "{{ grade_email_use_tls['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

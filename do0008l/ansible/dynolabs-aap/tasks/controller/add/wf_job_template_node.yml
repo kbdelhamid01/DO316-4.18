@@ -1,0 +1,37 @@
+---
+- name: >-
+    Add workflow node: {{ node_item['identifier'] }}
+  when: node_item['type'] != 'workflow_approval'
+  ansible.controller.workflow_job_template_node:
+    controller_host: >-
+      {{ controller_auth['host'] }}
+    controller_username: >-
+      {{ controller_auth['username'] }}
+    controller_password: >-
+      {{ controller_auth['password'] }}
+    validate_certs: false
+    workflow_job_template: "{{ the_workflow_template['name'] }}"
+    identifier: "{{ node_item['identifier'] }}"
+    organization: "{{ node_item['organization'] | default(omit) }}"
+    inventory: "{{ node_item['inventory'] | default(omit) }}"
+    unified_job_template: >-
+      {{ node_item['unified_job_template'] | default(omit) }}
+    extra_data: "{{ node_item['extra_data'] | default(omit) }}"
+    state: present
+
+- name: >-
+    Add workflow approval node: {{ node_item['identifier'] }}
+  when: node_item['type'] == 'workflow_approval'
+  ansible.controller.workflow_job_template_node:
+    controller_host: >-
+      {{ controller_auth['host'] }}
+    controller_username: >-
+      {{ controller_auth['username'] }}
+    controller_password: >-
+      {{ controller_auth['password'] }}
+    validate_certs: false
+    workflow_job_template: "{{ the_workflow_template['name'] }}"
+    identifier: "{{ node_item['identifier'] }}"
+    organization: "{{ node_item['organization'] | default(omit) }}"
+    approval_node: "{{ node_item['approval_node'] }}"
+    state: present

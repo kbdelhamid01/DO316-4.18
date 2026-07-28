@@ -1,0 +1,51 @@
+---
+# Definition of controller resources used by rht.dynolabs_app collection
+# The same definition is used to create and also to delete the resources
+#
+# General definition of all resoruces:
+controller_resources_aap_hub:
+  credentials:
+    scm:
+      - "{{ scm_developer_gitlab }}"
+  projects:
+    - "{{ project_aap_hub }}"
+  inventories:
+    - "{{ controller_inventory_localhost }}"
+  job_templates:
+    - "{{ job_template_aap_hub }}"
+
+scm_developer_gitlab:
+  name: Developer
+  description: Developer GitLab credential
+  organization: Default
+  credential_type: Source Control
+  username: developer
+  password: d3v3lop3r
+
+project_aap_hub:
+  name: hello-world
+  organization: Default
+  scm_type: git
+  scm_url: https://git.ocp4.example.com/developer/hello-world.git
+  path: hello-world
+  allow_override: true
+  credential: "{{ scm_developer_gitlab['name'] }}"
+  scm_delete_on_update: true
+
+controller_inventory_localhost:
+  name: Localhost inventory
+  organization: Default
+  hosts:
+    - name: localhost
+      description: Inventory to run automation
+  variables:
+    ansible_connection: local
+
+job_template_aap_hub:
+  name: hello world
+  organization: Default
+  project: "{{ project_aap_hub['name'] }}"
+  inventory: "{{ controller_inventory_localhost['name'] }}"
+  playbook: hello_world.yml
+
+# This definition is used to delete what student created during the exercise

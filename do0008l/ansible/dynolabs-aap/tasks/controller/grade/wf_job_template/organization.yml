@@ -1,0 +1,86 @@
+---
+- name: Block organization
+  when: the_wf_job_template['organization'] is defined
+  tags: wf_job_template_organization
+  vars:
+    wf_job_template_details: >-
+      {{ current_wf_job_templates |
+      selectattr('name', '==', the_wf_job_template_name) }}
+    summary_fields: "{{ wf_job_template_details[0]['summary_fields'] }}"
+    the_fail_msg: >-
+      {% if summary_fields['organization'] is not defined -%}
+        The '{{ the_wf_job_template_name }}' workflow template is not associated with an organization.
+      {% else %}
+        {% if summary_fields['organization']['name'] is defined -%}
+          The '{{ the_wf_job_template_name }}' workflow template uses the '{{ summary_fields.organization.name }}' organization.
+        {%- endif %}
+      {%- endif %}
+  block:
+    - name: Grade organization (associated)
+      ansible.builtin.assert:
+        that:
+          - summary_fields['organization'] is defined
+          - summary_fields['organization']['name'] is defined
+          - summary_fields['organization']['name'] == the_wf_job_template['organization']
+        success_msg: >-
+          The '{{ the_wf_job_template_name }}' workflow template
+          is associated with the '{{ the_wf_job_template["organization"] }}'
+          organization.
+        fail_msg: >-
+          {{ fail_mark | default('') }}{{ the_fail_msg | trim }}
+      register: grade_organization_associated
+
+    - name: Update success_summary (correct organization)
+      vars:
+        the_success:
+          - "{{ grade_organization_associated['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (should be associated with organization)
+      vars:
+        the_error:
+          - "{{ grade_organization_associated['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Block organization (not associated)
+  when: the_wf_job_template['organization'] is not defined
+  tags: wf_job_template_organization
+  vars:
+    actual: >-
+      {{ current_wf_job_templates |
+      selectattr('name', '==', the_wf_job_template_name) |
+      map(attribute='summary_fields.organization.name') }}
+  block:
+    - name: Grade organization (not associated)
+      ansible.builtin.assert:
+        that: actual[0] is not defined
+        success_msg: >-
+          The '{{ the_wf_job_template_name }}' workflow template is not
+          associated with an organization.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_wf_job_template_name }}'
+          workflow template is associated with the '{{ actual[0] }}'
+          organization.
+      register: grade_organization_not_associated
+
+    - name: Update success_summary (workflow not associated with organization)
+      vars:
+        the_success:
+          - "{{ grade_organization_not_associated['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (should not be associated with organization)
+      vars:
+        the_error:
+          - "{{ grade_organization_not_associated['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

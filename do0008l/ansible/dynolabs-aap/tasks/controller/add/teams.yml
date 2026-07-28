@@ -1,0 +1,12 @@
+---
+- name: >-
+    Add team: {{ team['name'] }}
+  ansible.controller.team:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ team['name'] }}"
+    description: "{{ team['description'] | default(omit) }}"
+    organization: "{{ team['organization'] | default('Default') }}"
+    state: present

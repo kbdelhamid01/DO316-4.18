@@ -1,0 +1,45 @@
+download_url: https://console.redhat.com/api/automation-hub/v3/plugin/ansible/content/published/collections/artifacts/redhat-openshift_virtualization-1.2.3.tar.gz
+format_version: 1.0.0
+name: openshift_virtualization
+namespace: redhat
+server: https://console.redhat.com/api/automation-hub/
+signatures:
+- pubkey_fingerprint: 39B5D759361A97464C564A8FE1A4BD708A828AAD
+  pulp_created: '2024-03-18T17:00:00.621555Z'
+  signature: '-----BEGIN PGP SIGNATURE-----
+
+    Version: GnuPG v1
+
+
+    iQIcBAABCAAGBQJl+HMFAAoJEOGkvXCKgoqtORgP/RUhsEzerfAJPbi+qOG0Brwy
+
+    FP3T3x88P3gSrsBTYG60UjuL5ZKMVot1tz24iaC2QcpnWPJ/3Q2OWaoEBEpx7GOf
+
+    FgQcUg1hQ7uf/aFsatlqcG5UQ2hoEplPHB4iC9SEra8WgqH7qxJfA93Tll8amKQw
+
+    8pVzCdw8KfSRcQz8tp8vXdAR2cYPrW1n5V1cV+7gqCGzeTA9MGkwmSIkFEQ+7J/K
+
+    YlZZOpmZ+ZzEjX9ghL/VMWOgdy94h6MRJ1N3RQyzMMsX8ExstgV//vLe5VquzcF3
+
+    7hI9QHkLp/HWyu+zvmgIQVXR1ui84EBBK8x5Ayv3zwbu09O3CPHKUrZXIqbWGH6a
+
+    yGzEuatvo1g/Dh6DY2UWrJsB8vCe7JsHYzE4l04x79SzlZOh2f9CgkqyGDSFwG8D
+
+    JFoKk5tfJsv1VBIgv+8l+oCzVDPyu1OdZvWV6pXsk6RanC0xkHBO+U04e0NSEdix
+
+    K5wJRUx6Yw8aibTIh/lFPVq+rcZFu8oRFBOEJBa0Okxn+GI3eBvtmyKkt16SfXSb
+
+    lFVQgSlFF2/LDUDBlrWZNrVmBMOH7x3IM0yEkwy1cQEUYc14YiQwDz4ciVvrQzUI
+
+    KltxJMpt/m4ZD/DnixfpRDV4L++6qVJkM1Tfa5Z/qqW4wcsqCZZX0pDNG50twSp6
+
+    3cTy87H7DdanhMCCiy6W
+
+    =nj4u
+
+    -----END PGP SIGNATURE-----
+
+    '
+  signing_service: null
+version: 1.2.3
+version_url: /api/automation-hub/v3/plugin/ansible/content/published/collections/index/redhat/openshift_virtualization/versions/1.2.3/

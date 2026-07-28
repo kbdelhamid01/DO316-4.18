@@ -1,0 +1,12 @@
+---
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: aap
+  namespace: aap
+  labels:
+    operators.coreos.com/ansible-automation-platform-operator.aap: ""
+spec:
+  targetNamespaces:
+    - aap
+  upgradeStrategy: Default

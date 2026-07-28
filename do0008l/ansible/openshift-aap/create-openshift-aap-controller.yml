@@ -1,0 +1,192 @@
+- name: Create an instance of AAP controller
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+      wait: true
+      wait_sleep: "{{ wait_sleep }}"
+      wait_timeout: "{{ wait_timeout }}"
+
+  vars:
+    operator: "{{ operators['aap'] }}"
+    ns: "{{ operator['namespace'] | default('aap') }}"
+    label_selector: "{{ operator['label_selector'] }}"
+
+  tasks:
+
+    - name: Check for existing AAP instance
+      kubernetes.core.k8s_info:
+        api_version: aap.ansible.com/v1alpha1
+        kind: AnsibleAutomationPlatform
+        namespace: aap
+        wait: false
+      ignore_errors: true
+      register: aap_gateway_status
+
+    - name: End play if AAP is available
+      meta: end_play
+      when:
+        - aap_gateway_status['resources'] | length > 0
+        - aap_gateway_status['resources'][0]['metadata']['name'] == "aap"
+
+    - name: Delete AAP if name is incorrect
+      kubernetes.core.k8s:
+        state: absent
+        api_version: aap.ansible.com/v1alpha1
+        kind: AnsibleAutomationPlatform
+        namespace: aap
+        name: "{{ aap_gateway_status['resources'][0]['metadata']['name'] }}"
+      ignore_errors: true
+      when:
+        - aap_gateway_status['resources'] | length > 0
+        - aap_gateway_status['resources'][0]['metadata']['name'] != "aap"
+
+    - name: Create the AAP namespace
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          kind: Namespace
+          apiVersion: v1
+          metadata:
+            name: aap
+
+    - name: Create AAP admin password secret
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          kind: Secret
+          apiVersion: v1
+          metadata:
+            name: aap-admin-password
+            namespace: aap
+          data:
+            password: "{{ 'redhat' | b64encode }}"
+          type: kubernetes.io/basic-auth
+
+    - name: Create AAP controller
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: aap.ansible.com/v1alpha1
+          kind: AnsibleAutomationPlatform
+          metadata:
+            name: aap
+            namespace: aap
+          spec:
+            eda:
+              disabled: false
+            route_tls_termination_mechanism: Edge
+            no_log: true
+            redis_mode: standalone
+            hub:
+              disabled: false
+              storage_type: file
+              file_storage_storage_class: ocs-external-storagecluster-cephfs
+              file_storage_size: 10Gi
+            api:
+              log_level: INFO
+              replicas: 1
+            database:
+              postgres_data_volume_init: false
+              idle_disabled: false
+              postgres_storage_class: ocs-external-storagecluster-ceph-rbd
+            controller:
+              disabled: false
+            image_pull_policy: IfNotPresent
+            admin_password_secret: aap-admin-password
+
+    - name: Wait until aap-controller-task pod status is Running
+      kubernetes.core.k8s_info:
+        kind: Pod
+        wait: false
+        namespace: "{{ ns }}"
+        label_selectors:
+          - app.kubernetes.io/name=aap-controller-task
+      register: pod_info
+      until:
+        - "pod_info.resources|length > 0"
+        - "pod_info.resources[0]['status']['phase'] == 'Running'"
+      retries: 100
+      delay: 20
+
+    - name: Wait for operator to create the automation controller route
+      kubernetes.core.k8s_info:
+        kind: Route
+        name: aap
+        api_version: route.openshift.io/v1
+        namespace: "{{ ns }}"
+      register: aap_ocp_install_controller_route
+      until: "aap_ocp_install_controller_route.resources | length > 0"
+      retries: 100 # Wait for 25 minutes (100*15/60)
+      delay: 15
+
+    # Get and test Web UI URL for AAP
+    - name: Get AAP Web UI URL
+      kubernetes.core.k8s_info:
+        kind: Route
+        name: aap
+        wait: false
+        namespace: "{{ ns }}"
+      register: route_aap
+
+    - name: Get the controller password from aap-admin-password and decode with base64
+      kubernetes.core.k8s_info:
+        kind: Secret
+        namespace: "{{ ns }}"
+        name: aap-admin-password
+      register: controller_admin_password
+
+    - name: Set a fact with the controller password
+      ansible.builtin.set_fact:
+        aap_password: "{{ controller_admin_password['resources'][0]['data']['password'] | b64decode }}"
+
+    - name: Wait until the URL is up and running
+      ansible.builtin.uri:
+        url: "https://{{ route_aap['resources'][0]['spec']['host'] }}/api"
+        method: GET
+        validate_certs: false
+        force_basic_auth: true
+        user: admin
+        password: "{{ aap_password }}"
+        return_content: true
+      register: url_status
+      retries: 100
+      delay: 10
+      until:
+        - url_status['status'] == 200
+
+    - name: Wait until AnsibleAutomationPlatform has conditions Running and Successful
+      kubernetes.core.k8s_info:
+        api_version: aap.ansible.com/v1alpha1
+        kind: AnsibleAutomationPlatform
+        name: aap
+        namespace: "{{ ns }}"
+      register: aap_resource_status
+      until: >-
+        aap_resource_status.resources | length > 0
+        and aap_resource_status.resources[0].status.conditions is defined
+        and (aap_resource_status.resources[0].status.conditions
+             | selectattr('type', 'equalto', 'Running')
+             | selectattr('status', 'equalto', 'True')
+             | list | length > 0)
+        and (aap_resource_status.resources[0].status.conditions
+             | selectattr('type', 'equalto', 'Successful')
+             | selectattr('status', 'equalto', 'True')
+             | list | length > 0)
+      retries: 100
+      delay: 15
+
+    - name: Apply sample manifest
+      vars:
+        local_manifest_file: "{{ ansible_config_file | regex_replace('/ansible.cfg') }}/openshift-aap/files/aap/manifest.zip"
+      ansible.controller.license:
+        manifest: "{{ local_manifest_file }}"
+        controller_host: "https://{{ route_aap['resources'][0]['spec']['host'] }}"
+        controller_username: admin
+        controller_password: "{{ aap_password }}"
+        validate_certs: false
+      delegate_to: workstation # Because the manifest file is in workstation

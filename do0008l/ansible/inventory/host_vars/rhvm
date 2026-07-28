@@ -1,0 +1,8 @@
+---
+#	host_vars/rhvm
+
+ansible_host: rhvm
+ansible_user: root
+ansible_password: redhat
+ansible_ssh_common_args:
+  '-o ProxyJump="lab@utility"'

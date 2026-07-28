@@ -1,0 +1,49 @@
+---
+- name: Query for instances
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/instances/
+  tags: always
+  ansible.builtin.uri:
+    url: "{{ api['instances'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_instances
+
+- name: Set instance facts
+  when: query_instances['json']['results'] | length > 0
+  tags: always
+  ansible.builtin.set_fact:
+    current_instances: >-
+      {{ query_instances['json']['results'] }}
+
+- name: Query for instances (mesh)
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/mesh_visualizer/
+  tags: always
+  ansible.builtin.uri:
+    url: "{{ api['mesh_visualizer'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_mesh_instances
+
+- name: Set current_mesh_nodes
+  when: query_mesh_instances['json']['nodes'] | length > 0
+  tags: always
+  ansible.builtin.set_fact:
+    current_mesh_nodes: >-
+      {{ query_mesh_instances['json']['nodes'] }}
+
+- name: Set current_mesh_links
+  when: query_mesh_instances['json']['links'] | length > 0
+  tags: always
+  ansible.builtin.set_fact:
+    current_mesh_links: >-
+      {{ query_mesh_instances['json']['links'] }}

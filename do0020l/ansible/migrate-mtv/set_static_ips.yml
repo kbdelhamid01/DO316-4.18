@@ -1,0 +1,24 @@
+---
+- name: Set static IP address for 'rhel9-web' in DHCPD
+  hosts: utility
+  gather_facts: false
+
+  vars:
+    file: /etc/dhcp/dhcpd.conf
+
+  tasks:
+    - name: Insert entry to set static IP address for 'rhel9-web'
+      become: true
+      ansible.builtin.lineinfile:
+        backup: true
+        state: present
+        path: "{{ file }}"
+        regexp: '^host rhel9-web'
+        insertafter: 'fixed-address 192.168.51.12; option host-name "master03"; }'
+        line: '                  host rhel9-web { hardware ethernet 00:00:00:00:00:01; fixed-address 192.168.51.53; option host-name "rhel9-web"; }'
+
+    - name: Restart dhcpd
+      become: true
+      ansible.builtin.service:
+        name: dhcpd.service
+        state: restarted

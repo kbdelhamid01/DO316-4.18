@@ -1,0 +1,84 @@
+---
+- name: EE block
+  tags: job_template_ee
+  vars:
+    summary_fields: >-
+      {{ current_job_templates |
+      selectattr('name', '==', the_job_template_name) |
+      map(attribute='summary_fields') |
+      first }}
+  block:
+    - name: Fail if EE defined but not expected
+      when: the_job_template["execution_environment"] is not defined
+      vars:
+        ee_name: >-
+          {% if summary_fields['execution_environment']['name'] is defined -%}
+            {{ summary_fields['execution_environment']['name'] }}
+          {%- endif %}
+      ansible.builtin.assert:
+        that:
+          - summary_fields['execution_environment'] is not defined
+          - summary_fields['execution_environment']['name'] is not defined
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting that
+          the '{{ the_job_template_name }}' job template does not
+          define an automation execution environment, but found that it defines
+          '{{ ee_name | default("", true) }}'.
+      register: ee_defined_not_expected
+
+    - name: Grade job template EE
+      when: the_job_template["execution_environment"] is defined
+      vars:
+        test_ee: "{{ summary_fields['execution_environment'] | default('') }}"
+        ee_name: >-
+          {% if test_ee != "" -%}
+            {{ summary_fields['execution_environment']['name'] }}
+          {%- endif %}
+      ansible.builtin.assert:
+        that:
+          - summary_fields['execution_environment'] is defined
+          - summary_fields['execution_environment']['name'] is defined
+          - summary_fields['execution_environment']['name'] == the_job_template["execution_environment"]
+        success_msg: >-
+          Expecting
+          the '{{ the_job_template_name }}' job template to use
+          the '{{ the_job_template["execution_environment"] }}'
+          automation execution environment and got '{{ ee_name }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting
+          the '{{ the_job_template_name }}' job template to use
+          the '{{ the_job_template["execution_environment"] }}'
+          automation execution environment, but got '{{ ee_name }}'.
+      register: grade_job_template_ee
+
+    - name: Update success_summary
+      when: grade_job_template_ee is defined
+      vars:
+        the_success:
+          - "{{ grade_job_template_ee['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (ee_defined_not_expected`)
+      when:
+        - ee_defined_not_expected is defined
+        - ee_defined_not_expected['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ ee_defined_not_expected['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary
+      when:
+        - grade_job_template_ee is defined
+        - grade_job_template_ee['failed'] | bool == true
+      vars:
+        the_error:
+          - "{{ grade_job_template_ee['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

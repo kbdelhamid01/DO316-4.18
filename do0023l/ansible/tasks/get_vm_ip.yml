@@ -1,0 +1,23 @@
+---
+- name: Get VM IP address
+  kubernetes.core.k8s_info:
+    api_version: kubevirt.io/v1
+    kind: VirtualMachineInstance
+    name: "{{ vm_name }}"
+    namespace: "{{ ns }}"
+  register: vmi
+  retries: 60
+  delay: 10
+  until: (vmi.resources[0].status.interfaces[1]['ipAddress'] | default('')) | length > 0
+
+- name: Set VM IP address fact
+  ansible.builtin.set_fact:
+    vm_ip: "{{ vmi.resources[0].status.interfaces[1]['ipAddress'] }}"
+
+- name: Add VM to inventory
+  ansible.builtin.add_host:
+    name: "{{ vm_name }}"
+    groups: discovered_vm
+    ansible_host: "{{ vm_ip }}"
+    ansible_ssh_user: developer
+    ansible_ssh_common_args: '-o ProxyJump="lab@utility" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'

@@ -1,0 +1,38 @@
+---
+- name: Block automation execution environment image
+  tags: image
+  vars:
+    actual: >-
+      {{ current_ees |
+      selectattr('name', '==', the_ee_name) |
+      map(attribute='image') }}
+  block:
+    - name: Grade automation execution environment image
+      ansible.builtin.assert:
+        that: the_ee['image'] == actual[0]
+        success_msg: >-
+          Expecting the '{{ the_ee_name }}'
+          automation execution environment to use the '{{ the_ee["image"] }}'
+          image and got '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ the_ee_name }}'
+          automation execution environment to use the '{{ the_ee["image"] }}'
+          image, but got '{{ actual[0] }}'.
+      register: grade_ee_image
+
+    - name: Update success summary (correct image defined)
+      vars:
+        the_success:
+          - "{{ grade_ee_image['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error summary (incorrect image defined)
+      vars:
+        the_error:
+          - "{{ grade_ee_image['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

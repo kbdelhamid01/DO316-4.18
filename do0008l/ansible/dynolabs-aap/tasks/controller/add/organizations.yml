@@ -1,0 +1,50 @@
+---
+- name: >-
+    Add organization: {{ the_organization['name'] }}
+  ansible.controller.organization:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: >-
+      {{ the_organization['name'] | default(omit) }}
+    description: >-
+      {{ the_organization['description'] | default(omit) }}
+    max_hosts: >-
+      {{ the_organization['max_hosts'] | default(omit) }}
+    instance_groups: >-
+      {{ the_organization['instance_groups'] | default(omit) }}
+    default_environment: >-
+      {{ the_organization['default_environment'] | default(omit) }}
+    galaxy_credentials: >-
+      {{ the_organization['galaxy_credentials'] | default(omit) }}
+    state: present
+  register: add_resource
+
+#Not currently tested
+#- name: Set defined_resource and the_object
+#  ansible.builtin.set_fact:
+#    defined_resource: "{{ the_organization }}"
+#    the_object: on the '{{ the_organization["name"] }}' organization
+#
+#- name: >-
+#    Assign user role: {{ defined_resource['name'] }}
+#  when: defined_resource['user_roles'] is defined
+#  vars:
+#    resource_id: "{{ add_resource['id'] }}"
+#    the_user_or_team: to the '{{ role_item["user"] }}' user
+#  ansible.builtin.include_tasks: roles.yml
+#  loop: "{{ defined_resource['user_roles'] }}"
+#  loop_control:
+#    loop_var: role_item
+#
+#- name: >-
+#    Assign team role: {{ defined_resource['name'] }}
+#  when: defined_resource['team_roles'] is defined
+#  vars:
+#    resource_id: "{{ add_resource['id'] }}"
+#    the_user_or_team: to the '{{ role_item["team"] }}' team
+#  ansible.builtin.include_tasks: roles.yml
+#  loop: "{{ defined_resource['team_roles'] }}"
+#  loop_control:
+#    loop_var: role_item

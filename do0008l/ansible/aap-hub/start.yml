@@ -1,0 +1,15 @@
+---
+- name: Get the information about AAP controller
+  ansible.builtin.import_playbook: ../playbooks/controller_ocp_auth.yml
+
+- name: Configure the setting for AAP
+  vars:
+    resources_to_add: "{{ controller_settings_aap_hub }}"
+  ansible.builtin.import_playbook:
+    ../dynolabs-aap/controller_resources_add.yml
+
+- name: Add all the controller resources defined by resources_to_add variable
+  vars:
+    resources_to_add: "{{ controller_resources_aap_hub }}"
+  ansible.builtin.import_playbook:
+    ../dynolabs-aap/controller_resources_add.yml

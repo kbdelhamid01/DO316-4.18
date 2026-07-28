@@ -1,0 +1,81 @@
+---
+- name: Launch block
+  when: launch_job | default(true) | bool == true
+  tags: launch_job
+  block:
+    - name: Set task_username and task_password
+      ansible.builtin.set_fact:
+        task_username: >-
+          {{ the_username | default(controller_auth['username']) }}
+        task_password: >-
+          {{ the_password | default(controller_auth['password']) }}
+
+    - name: Set run_by
+      when:
+        - the_username is defined
+        - the_password is defined
+      ansible.builtin.set_fact:
+        run_by: "lauched by the '{{ the_username }}' user "
+
+    - name: >-
+        Launch a job from job template: {{ the_job_template_name }}
+      ansible.controller.job_launch:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ task_username }}"
+        controller_password: "{{ task_password }}"
+        validate_certs: false
+        job_template: '{{ the_job_template_name }}'
+        wait: true
+        extra_vars: >-
+          {{ the_job_template['sample_survey_responses'] | default(omit) }}
+      register: attempt_job_launch
+      changed_when: false
+
+    - name: Update success_summary
+      vars:
+        custom_success_msg: >-
+          A job {{ run_by | default('') }}using
+          the '{{ the_job_template_name }}' job template succeeded.
+        the_success:
+          - "{{ custom_success_msg }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (unable to find job template)
+      when:
+        - attempt_job_launch is defined
+        - attempt_job_launch['failed'] is defined
+        - attempt_job_launch['failed'] | bool is true
+        - attempt_job_launch['msg'] == unable_msg
+        - the_username is defined
+      vars:
+        unable_msg: >-
+          Unable to find job template by name {{ the_job_template_name }}
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_username }}' user
+          cannot launch the '{{ the_job_template_name }}' job template.
+        the_error:
+          - "{{ fail_msg }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+    - name: Update error_summary
+      when:
+        - attempt_job_launch is defined
+        - attempt_job_launch['failed'] is defined
+        - attempt_job_launch['failed'] | bool is true
+        - attempt_job_launch['msg'] != unable_msg
+      vars:
+        unable_msg: >-
+          Unable to find job template by name {{ the_job_template_name }}
+        fail_msg: >-
+          {{ fail_mark | default('') }}A job {{ run_by | default('') }}using
+          the '{{ the_job_template_name }}' job template failed.
+        the_error:
+          - "{{ fail_msg }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

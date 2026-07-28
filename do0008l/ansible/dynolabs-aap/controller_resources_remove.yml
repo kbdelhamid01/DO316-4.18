@@ -1,0 +1,442 @@
+---
+- name: Query automation controller
+  ansible.builtin.import_playbook: query_controller.yml
+
+# Sample command
+# ansible-playbook rht.dynolabs_aap.controller_resources_remove.yml -e resources_to_remove="{{ controller_resources_all }}"
+- name: Remove automation controller resources
+  hosts: workstation
+  become: true
+  become_user: student
+  gather_facts: false
+  tasks:
+    - name: Fail if 'resources_to_remove' is not defined
+      when: resources_to_remove is not defined
+      ansible.builtin.fail:
+        msg: The 'resources_to_remove' variable must be defined.
+
+    - name: Workflow job templates block
+      when:
+        - resources_to_remove['wf_job_templates'] is defined
+        - resources_to_remove['wf_job_templates'] | length > 0
+      block:
+        - name: Query for workflow templates
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host']
+              }}/api/controller/v2/workflow_job_templates/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_wf_job_templates
+
+        - name: Set current_wf_job_template_names
+          ansible.builtin.set_fact:
+            current_wf_job_template_names: >-
+              {{ query_wf_job_templates['json']['results'] |
+              map(attribute='name') }}
+
+        - name: Remove Workflow Job Template
+          when: item['name'] in current_wf_job_template_names
+          ansible.controller.workflow_job_template:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: false
+            name: "{{ item['name'] }}"
+            state: absent
+          loop: "{{ resources_to_remove['wf_job_templates'] }}"
+          loop_control:
+            label: >-
+              Removing workflow template: {{ item['name'] }}
+
+    - name: Job templates block
+      when:
+        - resources_to_remove['job_templates'] is defined
+        - resources_to_remove['job_templates'] | length > 0
+      block:
+        - name: Query for job templates
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host'] }}/api/controller/v2/job_templates/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_job_templates
+
+        - name: Set current_job_template_names
+          ansible.builtin.set_fact:
+            current_job_template_names: >-
+              {{ query_job_templates['json']['results'] |
+              map(attribute='name') }}
+
+        - name: Remove Job Templates
+          when: item['name'] in current_job_template_names
+          ansible.controller.job_template:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: false
+            name: "{{ item['name'] }}"
+            project: "{{ item['project'] }}"
+            state: absent
+          loop: "{{ resources_to_remove['job_templates'] }}"
+          loop_control:
+            label: >-
+              Removing job template: {{ item['name'] }}
+
+    - name: Inventories block
+      when:
+        - resources_to_remove['inventories'] is defined
+        - resources_to_remove['inventories'] | length > 0
+      block:
+        - name: Query for inventories
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host'] }}/api/controller/v2/inventories/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_inventories
+
+        - name: Set current_inventory_names
+          ansible.builtin.set_fact:
+            current_inventory_names: >-
+              {{ query_inventories['json']['results'] |
+              map(attribute='name') }}
+
+        - name: Remove inventories
+          when: item['name'] in current_inventory_names
+          ansible.controller.inventory:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: false
+            name: "{{ item['name'] }}"
+            organization: "{{ item['organization'] | default('Default') }}"
+            state: absent
+          loop: "{{ resources_to_remove['inventories'] }}"
+          loop_control:
+            label: >-
+              Removing inventory: {{ item['name'] }}
+
+    - name: Projects block
+      when:
+        - resources_to_remove['projects'] is defined
+        - resources_to_remove['projects'] | length > 0
+      block:
+        - name: Query for projects
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host'] }}/api/controller/v2/projects/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_projects
+
+        - name: Set current_project_names
+          ansible.builtin.set_fact:
+            current_project_names: >-
+              {{ query_projects['json']['results'] |
+              map(attribute='name') }}
+
+        - name: Remove projects
+          when: item['name'] in current_project_names
+          ansible.controller.project:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: False
+            name: "{{ item['name'] }}"
+            organization: "{{ item['organization'] | default('Default') }}"
+            state: absent
+          loop: "{{ resources_to_remove['projects'] }}"
+          loop_control:
+            label: >-
+              Removing project: {{ item['name'] }}
+
+    - name: Credentials block
+      when: >-
+        ((resources_to_remove['credentials']['machine'] is defined) and
+        (resources_to_remove['credentials']['machine'] | length > 0)) or
+        ((resources_to_remove['credentials']['scm'] is defined) and
+        (resources_to_remove['credentials']['scm'] | length > 0)) or
+        ((resources_to_remove['credentials']['vault'] is defined) and
+        (resources_to_remove['credentials']['vault'] | length > 0))
+      block:
+        - name: Query for credentials
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host'] }}/api/controller/v2/credentials/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_credentials
+
+        - name: Set current_credential_names
+          ansible.builtin.set_fact:
+            current_credential_names: >-
+              {{ query_credentials['json']['results'] |
+              map(attribute='name') }}
+
+        - name: Remove machine credentials
+          when:
+            - resources_to_remove['credentials']['machine'] is defined
+            - resources_to_remove['credentials']['machine'] | length > 0
+            - item['name'] in current_credential_names
+          ansible.controller.credential:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: false
+            name: "{{ item['name'] }}"
+            credential_type: Machine
+            state: absent
+          loop: "{{ resources_to_remove['credentials']['machine'] }}"
+          loop_control:
+            label: >-
+              Removing machine credential: {{ item['name'] }}
+
+        - name: Remove SCM credentials
+          when:
+            - resources_to_remove['credentials']['scm'] is defined
+            - resources_to_remove['credentials']['scm'] | length > 0
+            - item['name'] in current_credential_names
+          ansible.controller.credential:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: false
+            name: "{{ item['name'] }}"
+            credential_type: Source Control
+            state: absent
+          loop: "{{ resources_to_remove['credentials']['scm'] }}"
+          loop_control:
+            label: >-
+              Removing SCM credential: {{ item['name'] }}
+
+        - name: Remove vault credentials
+          when:
+            - resources_to_remove['credentials']['vault'] is defined
+            - resources_to_remove['credentials']['vault'] | length > 0
+            - item['name'] in current_credential_names
+          ansible.controller.credential:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: false
+            name: "{{ item['name'] }}"
+            credential_type: Vault
+            state: absent
+          loop: "{{ resources_to_remove['credentials']['vault'] }}"
+          loop_control:
+            label: >-
+              Removing vault credential: {{ item['name'] }}
+
+    - name: Users block
+      when:
+        - resources_to_remove['users'] is defined
+        - resources_to_remove['users'] | length > 0
+      block:
+        - name: Query for users
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host'] }}/api/controller/v2/users/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_users
+
+        - name: Set current_user_names
+          ansible.builtin.set_fact:
+            current_user_names: >-
+              {{ query_users['json']['results'] |
+              map(attribute='username') }}
+
+        - name: Remove users
+          when: item['username'] in current_user_names
+          ansible.controller.user:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: False
+            username: "{{ item['username'] }}"
+            state: absent
+          loop: "{{ resources_to_remove['users'] | flatten }}"
+          loop_control:
+            label: >-
+              Removing user: {{ item['username'] }}
+
+    - name: Teams block
+      when:
+        - resources_to_remove['teams'] is defined
+        - resources_to_remove['teams'] | length > 0
+      block:
+        - name: Query for teams
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host'] }}/api/controller/v2/teams/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_teams
+
+        - name: Set current_team_names
+          ansible.builtin.set_fact:
+            current_team_names: >-
+              {{ query_teams['json']['results'] |
+              map(attribute='name') }}
+
+        - name: Remove teams
+          when: item['name'] in current_team_names
+          ansible.controller.team:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: False
+            name: "{{ item['name'] }}"
+            organization: "{{ item['organization'] | default('Default') }}"
+            state: absent
+          loop: "{{ resources_to_remove['teams'] }}"
+          loop_control:
+            label: >-
+              Removing team: {{ item['name'] }}
+
+    - name: Notifications block
+      when:
+        - resources_to_remove['notifications'] is defined
+        - resources_to_remove['notifications'] | length > 0
+      block:
+        - name: Query for notifications
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host']
+              }}/api/controller/v2/notification_templates/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_notification_templates
+
+        - name: Set current_notification_template_names
+          ansible.builtin.set_fact:
+            current_notification_template_names: >-
+              {{ query_notification_templates['json']['results'] |
+              map(attribute='name') }}
+
+        - name: Remove notifications
+          when: item['name'] in current_notification_template_names
+          ansible.controller.notification_template:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: False
+            name: "{{ item['name'] }}"
+            organization: "{{ item['organization'] | default('Default') }}"
+            state: absent
+          loop: "{{ resources_to_remove['notifications'] }}"
+          loop_control:
+            label: >-
+              Removing notification: {{ item['name'] }}
+
+    - name: Instance group block
+      when:
+        - resources_to_remove['instance_groups'] is defined
+        - resources_to_remove['instance_groups'] | length > 0
+      block:
+        - name: Query for instance_groups
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host']
+              }}/api/controller/v2/instance_groups/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_instance_groups
+
+        - name: Set current_instance_group_names
+          ansible.builtin.set_fact:
+            current_instance_group_names: >-
+              {{ query_instance_groups['json']['results'] |
+              map(attribute='name') }}
+
+        - name: Remove instance groups
+          when: item['name'] in current_instance_group_names
+          ansible.controller.instance_group:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: False
+            name: "{{ item['name'] }}"
+            state: absent
+          loop: "{{ resources_to_remove['instance_groups'] }}"
+          loop_control:
+            label: >-
+              Removing instance group: {{ item['name'] }}
+
+    - name: Organization block
+      when:
+        - resources_to_remove['organizations'] is defined
+        - resources_to_remove['organizations'] | length > 0
+      block:
+        - name: Query for organizations
+          ansible.builtin.uri:
+            url: >-
+              https://{{ controller_auth['host']
+              }}/api/controller/v2/organizations/
+            method: GET
+            user: "{{ controller_auth['username'] }}"
+            password: "{{ controller_auth['password'] }}"
+            force_basic_auth: true
+            validate_certs: false
+          register: query_organizations
+
+        - name: Set current_organization_names
+          ansible.builtin.set_fact:
+            current_organization_names: >-
+              {{ query_organizations['json']['results'] |
+              map(attribute='name') }}
+
+        - name: Remove organizations
+          when: item['name'] in current_organization_names
+          ansible.controller.organization:
+            controller_host: "{{ controller_auth['host'] }}"
+            controller_username: "{{ controller_auth['username'] }}"
+            controller_password: "{{ controller_auth['password'] }}"
+            validate_certs: False
+            name: "{{ item['name'] }}"
+            state: absent
+          loop: "{{ resources_to_remove['organizations'] }}"
+          loop_control:
+            label: >-
+              Removing organization: {{ item['name'] }}
+
+    - name: Configure settings
+      when:
+        - resources_to_remove['settings'] is defined
+        - resources_to_remove['settings'] | length > 0
+      vars:
+        the_setting: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/configure/settings.yml
+      loop: "{{ resources_to_remove['settings'] | flatten }}"
+      loop_control:
+        label: >-
+          Configuring setting: {{ the_setting['key'] }}

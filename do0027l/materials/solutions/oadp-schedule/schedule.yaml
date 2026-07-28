@@ -1,0 +1,18 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: vm-daily-backup
+  namespace: openshift-adp
+  labels:
+    app: hello-web
+spec:
+  schedule: "0 5 * * *"
+  skipImmediately: false
+  paused: false
+  template:
+    includedNamespaces:
+    - oadp-schedule
+    labelSelector:
+      matchLabels:
+        app: hello-web
+    ttl: 720h0m0s

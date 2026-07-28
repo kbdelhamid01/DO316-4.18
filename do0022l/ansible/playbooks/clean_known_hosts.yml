@@ -1,0 +1,54 @@
+---
+- name: Initialize known_hosts file
+  hosts: workstation
+  gather_facts: false
+
+  vars:
+    file_owner: student
+    file_group: student
+    user_home: /home/student
+    ssh_known_hosts_file: "{{ user_home }}/.ssh/known_hosts"
+    ssh_config_file: "{{ user_home }}/.ssh/config"
+    ssh_config_content: |
+      Host *
+        IdentityFile ~/.ssh/lab_rsa
+        UserKnownHostsFile /dev/null
+        StrictHostKeyChecking no
+        UpdateHostKeys yes
+
+  module_defaults:
+    ansible.builtin.copy:
+      owner: "{{ file_owner }}"
+      group: "{{ file_group }}"
+      mode: '0640'
+    ansible.builtin.file:
+      owner: "{{ file_owner }}"
+      group: "{{ file_group }}"
+      mode: '0600'
+
+  tasks:
+
+    - name: Configure SSH client
+      ansible.builtin.copy:
+        content: "{{ ssh_config_content }}"
+        dest: "{{ ssh_config_file }}"
+
+    - name: Touch known_hosts file
+      ansible.builtin.file:
+        path: "{{ ssh_known_hosts_file }}"
+        state: touch
+
+    - name: Initialize known_hosts file
+      ansible.builtin.shell:
+        cmd: |
+          #!/bin/bash
+          set -evxuo pipefail
+          rm -v {{ ssh_known_hosts_file }}.old || true
+          truncate --size=0 {{ ssh_known_hosts_file }}
+          # NOTE:
+          #   This section is commented because we configured
+          #   /dev/null as the 'UserKnownHostsFile'
+          # for HOST in workstation utility
+          # do
+          #   ssh-keyscan ${HOST} | tee -a {{ ssh_known_hosts_file }}
+          # done

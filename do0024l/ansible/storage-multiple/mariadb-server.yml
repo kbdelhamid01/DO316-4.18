@@ -1,0 +1,106 @@
+---
+- name: Create the mariadb-server virtual machine
+  hosts: utility
+  gather_facts: false
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+  vars:
+    vm_namespace: storage-multiple
+    vm_name: mariadb-server
+    vm_source: rhel9-mariadb
+    vm_size: 10Gi
+    vm_type: u1.medium
+    vm_pref: rhel.9
+
+  tasks:
+    - name: Ensure the VM and the data volume exist
+      kubernetes.core.k8s:
+        state: present
+        namespace: "{{ vm_namespace }}"
+        wait: true
+        wait_condition:
+          type: Ready
+          status: "True"
+        wait_sleep: "{{ wait_sleep }}"
+        wait_timeout: "{{ wait_timeout }}"
+        inline:
+          apiVersion: kubevirt.io/v1
+          kind: VirtualMachine
+          metadata:
+            name: "{{ vm_name }}"
+            namespace: "{{ vm_namespace }}"
+          spec:
+            dataVolumeTemplates:
+              - metadata:
+                  name: "{{ vm_name }}"
+                spec:
+                  sourceRef:
+                    kind: DataSource
+                    name: "{{ vm_source }}"
+                    namespace: openshift-virtualization-os-images
+                  storage:
+                    resources:
+                      requests:
+                        storage: "{{ vm_size }}"
+                    storageClassName: "{{ vm_sc_name }}"
+                    volumeMode: "{{ vm_sc_mode }}"
+              - metadata:
+                  name: dbroot
+                spec:
+                  pvc:
+                    accessModes:
+                      - ReadWriteOnce
+                    resources:
+                      requests:
+                        storage: 15Gi
+                    storageClassName: nfs-storage
+                  source:
+                    blank: {}
+            instancetype:
+              kind: virtualmachineclusterinstancetype
+              name: "{{ vm_type }}"
+            preference:
+              kind: virtualmachineclusterpreference
+              name: "{{ vm_pref }}"
+            runStrategy: RerunOnFailure
+            template:
+              metadata:
+                labels:
+                  network.kubevirt.io/headlessService: headless
+              spec:
+                domain:
+                  devices:
+                    disks:
+                      - name: "{{ vm_name }}"
+                        bootOrder: 1
+                        disk:
+                          bus: virtio
+                      - name: cloudinitdisk
+                        disk:
+                          bus: virtio
+                      - name: dbroot
+                        disk:
+                          bus: virtio
+                    interfaces:
+                      - name: default
+                        model: virtio
+                        masquerade: {}
+                  machine:
+                    type: pc-q35-rhel9.4.0
+                  resources: {}
+                networks:
+                  - name: default
+                    pod: {}
+                volumes:
+                  - name: "{{ vm_name }}"
+                    dataVolume:
+                      name: "{{ vm_name }}"
+                  - name: cloudinitdisk
+                    cloudInitNoCloud:
+                      userDataBase64: "{{ lookup('ansible.builtin.file', 'files/cloudinit.sh') | b64encode }}"
+                  - name: dbroot
+                    dataVolume:
+                      name: dbroot

@@ -1,0 +1,6 @@
+---
+#	host_vars/utility
+
+ansible_host: utility
+ansible_user: lab
+ansible_ssh_common_args: '-o IdentityFile=~/.ssh/lab_rsa -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'

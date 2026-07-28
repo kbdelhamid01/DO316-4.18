@@ -1,0 +1,12 @@
+---
+# you need to define the settings in a separate file because the settings
+# are configured after the creation of the project by using rht.dynolabs_aap
+
+# General definition of all resoruces:
+controller_settings_aap_hub:
+  settings:
+    - "{{ disable_job_ssl_verification }}"
+
+disable_job_ssl_verification:
+  - key: AWX_TASK_ENV
+    value: "{ 'GIT_SSL_NO_VERIFY': '1', 'HOME': '/var/lib/awx' }"

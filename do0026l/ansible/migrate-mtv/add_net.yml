@@ -1,0 +1,30 @@
+---
+# NOTE: This playbook requires that the following playbooks run BEFORE via the lab script
+# - playbooks/verify-worker-nodes.yml
+# - playbooks/add-br0-bridge.yml
+
+- name: Create VM network
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+
+  tasks:
+    - name: Create vm-private-net network attachment
+      kubernetes.core.k8s:
+        state: present
+        namespace: "default"
+        inline:
+          apiVersion: k8s.cni.cncf.io/v1
+          kind: NetworkAttachmentDefinition
+          metadata:
+            annotations:
+              k8s.v1.cni.cncf.io/resourceName: bridge.network.kubevirt.io/br0
+            name: vm-private-net
+            namespace: default
+          spec:
+            config: '{"name":"vm-private-net","type":"bridge","cniVersion":"0.3.1","bridge":"br0","macspoofchk":true,"ipam":{},"preserveDefaultVlan":false}'

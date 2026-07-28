@@ -1,0 +1,100 @@
+---
+- name: >-
+    Add inventory: {{ inventory['name'] }}
+  ansible.controller.inventory:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ inventory['name'] }}"
+    description: "{{ inventory['description'] | default(omit) }}"
+    organization: "{{ inventory['organization'] | default('Default') }}"
+    variables: "{{ inventory['variables'] | default(omit) }}"
+    state: present
+  register: add_resource
+
+- name: >-
+    Add inventory source: {{ inventory['dynamic']['name'] }}
+  ansible.controller.inventory_source:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ inventory['dynamic']['name'] }}"
+    inventory: "{{ inventory['name'] }}"
+    description: >-
+      {{ inventory['dynamic']['description'] | default(omit) }}
+    organization: >-
+      {{ inventory['dynamic']['organization'] | default(omit) }}
+    source: >-
+      {{ inventory['dynamic']['source'] | default(omit) }}
+    source_path: >-
+      {{ inventory['dynamic']['source_path'] | default(omit) }}
+    source_project: >-
+      {{ inventory['dynamic']['source_project'] | default(omit) }}
+    source_vars: >-
+      {{ inventory['dynamic']['source_vars'] | default(omit) }}
+    credential: >-
+      {{ inventory['dynamic']['credential'] | default(omit) }}
+    overwrite: >-
+      {{ inventory['dynamic']['overwrite'] | default(omit) }}
+    overwrite_vars: >-
+      {{ inventory['dynamic']['overwrite_vars'] | default(omit) }}
+    update_on_launch: >-
+      {{ inventory['dynamic']['update_on_launch'] | default(omit) }}
+    update_on_project_update: >-
+      {{ inventory['dynamic']['update_on_project_update'] |
+      default(omit) }}
+    update_cache_timeout: >-
+      {{ inventory['dynamic']['update_cache_timeout'] | default(omit) }}
+    timeout: >-
+      {{ inventory['dynamic']['timeout'] | default(omit) }}
+    notification_templates_error: >-
+      {{ inventory['dynamic']['notification_templates_error'] |
+      default(omit) }}
+    notification_templates_started: >-
+      {{ inventory['dynamic']['notification_templates_started'] |
+      default(omit) }}
+    notification_templates_success: >-
+      {{ inventory['dynamic']['notification_templates_success'] |
+      default(omit) }}
+    state: present
+  register: add_inventory_source
+
+- name: Synchronize inventory source
+  when: add_inventory_source['changed'] | bool is true
+  ansible.controller.inventory_source_update:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    name: "{{ inventory['dynamic']['name'] }}"
+    inventory: "{{ inventory['name'] }}"
+    organization: "{{ inventory['organization'] | default('Default') }}"
+
+- name: Set defined_resource and the_object
+  ansible.builtin.set_fact:
+    defined_resource: "{{ inventory }}"
+    the_object: on the '{{ inventory["name"] }}' inventory
+
+- name: >-
+    Assign user role: {{ defined_resource['name'] }}
+  when: defined_resource['user_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["user"] }}' user
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['user_roles'] }}"
+  loop_control:
+    loop_var: role_item
+
+- name: >-
+    Assign team role: {{ defined_resource['name'] }}
+  when: defined_resource['team_roles'] is defined
+  vars:
+    resource_id: "{{ add_resource['id'] }}"
+    the_user_or_team: to the '{{ role_item["team"] }}' team
+  ansible.builtin.include_tasks: roles.yml
+  loop: "{{ defined_resource['team_roles'] }}"
+  loop_control:
+    loop_var: role_item

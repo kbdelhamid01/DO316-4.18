@@ -1,0 +1,68 @@
+---
+- name: Get VM IP and add host to in-memory inventory
+  hosts: utility
+  gather_facts: false
+  become: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+
+  pre_tasks:
+    - name: Import task to get VM IP address
+      ansible.builtin.import_tasks: ../tasks/get_vm_ip.yml
+
+
+- name: Install and configure Apache
+  hosts: discovered_vm
+  gather_facts: false
+  become: true
+  tasks:
+
+    - name: Add the RHEL9 base packages repository
+      ansible.builtin.yum_repository:
+        name: rhel9-base
+        description: RHEL9 BaseOS packages
+        baseurl: http://content.example.com/rhel9.5/x86_64/dvd/BaseOS
+        gpgcheck: no
+        enabled: true
+
+    - name: Add the RHEL9 appstream packages repository
+      ansible.builtin.yum_repository:
+        name: rhel9-appstream
+        description: RHEL9 AppStream packages
+        baseurl: http://content.example.com/rhel9.5/x86_64/dvd/AppStream
+        gpgcheck: no
+        enabled: true
+
+    - name: Install Apache packages
+      ansible.builtin.dnf:
+        state: present
+        name:
+          - php
+          - php-mysqli
+
+    - name: Set httpd_can_network_connect_db flag on
+      ansible.posix.seboolean:
+        name: httpd_can_network_connect_db
+        state: true
+        persistent: true
+
+    - name: Set up web page
+      ansible.builtin.template:
+        src: ../templates/index.php.j2
+        dest: /var/www/html/index.php
+        mode: 0644
+
+    - name: Remove the default web page
+      ansible.builtin.file:
+        path: /var/www/html/index.html
+        state: absent
+
+    - name: Restart Apache and ensure it is running at boot
+      ansible.builtin.service:
+        name: httpd
+        enabled: yes
+        state: restarted

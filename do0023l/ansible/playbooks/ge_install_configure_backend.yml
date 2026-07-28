@@ -1,0 +1,45 @@
+---
+- name: Add new host to in-memory inventory
+  hosts: utility
+  gather_facts: yes
+  become: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+
+  pre_tasks:
+    - name: Import task to get VM IP address
+      ansible.builtin.import_tasks: ../tasks/get_vm_ip.yml
+
+- name: Install and configure Apache
+  hosts: discovered_vm
+  gather_facts: false
+  become: true
+  tasks:
+
+    - name: Ensure MySQL is running at boot
+      ansible.builtin.service:
+        name: mariadb
+        enabled: yes
+        state: started
+
+    - name: Set up SQL commands
+      ansible.builtin.template:
+        src: ../files/prime.sql
+        dest: /tmp/prime.sql
+        mode: 400
+
+    - name: Set up root account
+      ansible.builtin.shell: mysql -uroot -p'redhat123' </tmp/prime.sql
+
+    - name: Set up database
+      ansible.builtin.template:
+        src: ../files/database.sql
+        dest: /tmp/database.sql
+        mode: 400
+
+    - name: Import database
+      ansible.builtin.shell: mysql -udevuser -p"developer" </tmp/database.sql

@@ -1,0 +1,18 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: CHANGE_ME
+  namespace: openshift-adp
+  labels:
+    app: hello-web
+spec:
+  schedule: CHANGE_ME
+  skipImmediately: false
+  paused: false
+  template:
+    includedNamespaces:
+    - CHANGE_ME
+    labelSelector:
+      matchLabels:
+        CHANGE_ME: CHANGE_ME
+    ttl: 720h0m0s

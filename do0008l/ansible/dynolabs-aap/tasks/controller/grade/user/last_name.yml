@@ -1,0 +1,40 @@
+---
+- name: Block user last name
+  tags: last_name
+  vars:
+    actual: >-
+      {{ current_users |
+      selectattr('username', '==', the_user_name) |
+      map(attribute='last_name') }}
+  block:
+    - name: Grade user last name
+      ansible.builtin.assert:
+        that: the_user['last_name'] == actual[0]
+        success_msg: >-
+          Expecting the last name
+          of the '{{ the_user_name }}' user to be
+          '{{ the_user["last_name"] }}' and got
+          '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the last name
+          of the '{{ the_user_name }}' user to be
+          '{{ the_user["last_name"] }}', but got
+          '{{ actual[0] }}'.
+      register: grade_user_last_name
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_user_last_name['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_user_last_name['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

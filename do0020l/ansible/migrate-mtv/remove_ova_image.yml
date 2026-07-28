@@ -1,0 +1,11 @@
+---
+- name: Cleanup the utility system after the exercise
+  hosts: utility
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Remove OVA NFS share
+      ansible.builtin.file:
+        path: /exports-ocp4/ova
+        state: absent

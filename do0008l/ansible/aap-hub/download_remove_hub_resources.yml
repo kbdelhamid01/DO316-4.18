@@ -1,0 +1,29 @@
+---
+- name: Download or remove resources for automation hub
+  hosts: workstation
+  gather_facts: false
+  vars:
+    files:
+      - ee-supported-rhel9.tgz
+      - ovirt-ovirt-3.2.2.tar.gz
+
+  tasks:
+
+    - name: Download the collection and the execution environment to workstation
+      when: mode | lower == 'add'
+      block:
+        - name: Download the files from utility
+          ansible.builtin.get_url:
+            url: "http://utility.lab.example.com:8080/openshift4/images/{{ item }}"
+            dest: /home/student/
+            mode: '0644'
+          loop: "{{ files }}"
+
+    - name: Remove the collection and the execution environment to workstation
+      when: mode | lower == 'remove'
+      block:
+        - name: Remove the files from workstation
+          ansible.builtin.file:
+            path: /home/student/{{ item }}
+            state: absent
+          loop: "{{ files }}"

@@ -1,0 +1,68 @@
+---
+- name: Block user type
+  tags: user_type
+  vars:
+    defined_user_type: "{{ the_user['user_type'] | default('normal') }}"
+    superuser_status: >-
+      {{ current_users |
+      selectattr('username', '==', the_user_name) |
+      map(attribute='is_superuser') | first | bool }}
+    system_auditor_status: >-
+      {{ current_users |
+      selectattr('username', '==', the_user_name) |
+      map(attribute='is_system_auditor') | first | bool }}
+    actual_user_type: >-
+      {% if superuser_status is true and system_auditor_status is false %}
+        superuser
+      {% elif superuser_status is false and system_auditor_status is true %}
+        system_auditor
+      {% elif superuser_status is false and system_auditor_status is false %}
+        normal
+      {% endif %}
+    actual_user_display_type: >-
+      {% if superuser_status is true and system_auditor_status is false %}
+        System Administrator
+      {% elif superuser_status is false and system_auditor_status is true %}
+        System Auditor
+      {% elif superuser_status is false and system_auditor_status is false %}
+        Normal User
+      {% endif %}
+    defined_user_display_type: >-
+      {% if defined_user_type == 'superuser' %}
+        System Administrator
+      {% elif defined_user_type == 'system_auditor' %}
+        System Auditor
+      {% elif defined_user_type == 'normal' %}
+        Normal User
+      {% endif %}
+  block:
+    - name: Grade user email
+      ansible.builtin.assert:
+        that: actual_user_type | trim == defined_user_type
+        success_msg: >-
+          Expecting the '{{ the_user_name }}' user to be a
+          '{{ defined_user_display_type | trim }}' and got
+          '{{ actual_user_display_type | trim }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_user_name }}' user to be a
+          '{{ defined_user_display_type | trim }}', but got
+          '{{ actual_user_display_type | trim }}'.
+      register: grade_user_type
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_user_type['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_user_type['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

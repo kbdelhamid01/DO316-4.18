@@ -1,0 +1,4 @@
+#	inventory
+localhost ansible_port=22022
+workstation
+utility

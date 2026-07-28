@@ -1,0 +1,14 @@
+apiVersion: instancetype.kubevirt.io/v1beta1
+kind: VirtualMachinePreference
+metadata:
+  creationTimestamp: null
+  name: replicating-create
+  namespace: replicating-create
+spec:
+  volumes:
+    preferredStorageClassName: ocs-external-storagecluster-ceph-rbd-virtualization
+  requirements:
+    cpu:
+      guest: CHANGE_ME
+    memory:
+      guest: CHANGE_ME

@@ -1,0 +1,55 @@
+---
+- name: Fail if webhook_resource is not defined
+  ansible.builtin.assert:
+    that:
+      - webhook_resource is defined
+      - webhook_resource|lower == 'key' or webhook_resource|lower == 'url'
+    fail_msg: >-
+      {{ fail_mark | default('') }}The 'webhook_resource' variable
+      must be defined with a value of 'key' or 'url'.
+
+- name: Fail if job_template_webhook_name is not defined
+  ansible.builtin.assert:
+    that: job_template_webhook_name is defined
+    fail_msg: >-
+      {{ fail_mark | default('') }}The 'job_template_webhook_name'
+      variable must be defined.
+
+- name: Query webhook key using the automation controller API
+  when: webhook_resource|lower == 'key'
+  block:
+    - name: Query webhook key
+      ansible.builtin.uri:
+        url: >-
+          https://{{ controller_auth['host'] }}/api/v2/job_templates/{{
+          job_template_webhook_name }}/webhook_key
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+        validate_certs: false
+      register: query_webhook_key
+
+    - name: Set host facts
+      ansible.builtin.set_fact:
+        current_webhook_key: "{{ query_webhook_key['json']['webhook_key'] }}"
+
+- name: Query webhook url using the automation controller API
+  when: webhook_resource|lower == 'url'
+  block:
+    - name: Query webhook url
+      ansible.builtin.uri:
+        url: >-
+          https://{{ controller_auth['host'] }}/api/v2/job_templates/{{
+          job_template_webhook_name }}/
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+        validate_certs: false
+      register: query_webhook_url
+
+    - name: Set host facts
+      ansible.builtin.set_fact:
+        current_webhook_url: >-
+          {{ query_webhook_url['json']['related']['webhook_receiver'] }}

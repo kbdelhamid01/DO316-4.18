@@ -1,0 +1,10 @@
+###################
+# PODMAN COMMANDS #
+###################
+
+podman tag \
+registry.redhat.io/ansible-automation-platform-24/ee-supported-rhel8 \
+aap-hub-aap.apps.ocp4.example.com/ansible-automation-platform-24/ee-supported-rhel8
+
+podman push \
+aap-hub-aap.apps.ocp4.example.com/ansible-automation-platform-24/ee-supported-rhel8

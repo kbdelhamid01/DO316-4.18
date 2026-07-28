@@ -1,0 +1,45 @@
+---
+# AAP 2.4 and earlier method
+- name: >-
+    Adding the '{{ role_item["role"] }}' role
+    {{ the_user_or_team | default(omit) | trim }}
+    {{ the_object | default(omit) | trim }}
+  when: >-
+    (defined_resource is not defined) or
+    (defined_resource['resource_type'] is not defined) or
+    (defined_resource['name'] is not defined)
+  ansible.controller.role:
+    controller_host: "{{ controller_auth['host'] }}"
+    controller_username: "{{ controller_auth['username'] }}"
+    controller_password: "{{ controller_auth['password'] }}"
+    validate_certs: false
+    user: "{{ role_item['user'] | default(omit) }}"
+    role: "{{ role_item['role'] }}"
+    organization: "{{ role_item['organization'] | default(omit) }}"
+    team: "{{ role_item['team'] | default(omit) }}"
+    target_team: "{{ role_item['target_team'] | default(omit) }}"
+    project: "{{ role_item['project'] | default(omit) }}"
+    inventory: "{{ role_item['inventory'] | default(omit) }}"
+    credential: "{{ role_item['credential'] | default(omit) }}"
+    job_template: "{{ role_item['job_template'] | default(omit) }}"
+    workflows: "{{ role_item['workflows'] | default(omit) }}"
+    state: present
+
+# AAP 2.5 method
+- name: AAP 2.5 include user_role.yml
+  when:
+    - defined_resource is defined
+    - defined_resource['resource_type'] is defined
+    - defined_resource['name'] is defined
+    - role_item['user'] is defined
+  tags: always
+  ansible.builtin.include_tasks: user_role.yml
+
+- name: AAP 2.5 include team_role.yml
+  when:
+    - defined_resource is defined
+    - defined_resource['resource_type'] is defined
+    - defined_resource['name'] is defined
+    - role_item['team'] is defined
+  tags: always
+  ansible.builtin.include_tasks: team_role.yml

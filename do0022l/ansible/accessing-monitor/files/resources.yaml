@@ -1,0 +1,322 @@
+---
+apiVersion: project.openshift.io/v1
+kind: Project
+metadata:
+  name: accessing-monitor
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: accessing-monitor
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  creationTimestamp: null
+  name: userdata-cloud-config-secret
+  namespace: accessing-monitor
+stringData:
+  userData: |-
+    #cloud-config
+    user: student
+    password: student
+    chpasswd: { expire: False }
+    users:
+    - name: student
+      groups: wheel
+      sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+      ssh_authorized_keys:
+        - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDGtUW3ismHyuCW4CDdTVOOOq6aySdtYenXFWWx7HJa4VTepkG00aaLId9ocra10hc+MB0GTJMCyabDv3i8NKdi6GDH/aOLVsp/Ewy8DEzZMBlJDCt4v2i4/wU4liw6KgEFkZs+5hnqU8d4QzldyGJ5onr+AGvFOKG68CS0BBl40Z1twf1HhCyx8k6nzD2ovlkxWRFZKPAFrtPCBVvQDkOfVFZF+lwzaSztgAjbFZ4A9jqQyUYx4kOJ5DtRef36ucdUdVQale0+8lICl7/gb142SPpYfhxe88/BJScLPRjvVNeu1TxRmoHtVazqnAoRxQYAn2MoI6AG+w6QuZf8f7aL
+    yum_repos:
+      rhel-9-for-x86_64-baseos-rpms:
+        name: Red Hat Enterprise Linux 9 BaseOS (dvd)
+        baseurl: http://content.example.com/rhel9.5/x86_64/dvd/BaseOS
+        enabled: true
+        gpgcheck: false
+      rhel-9-for-x86_64-appstream-rpms:
+        name: Red Hat Enterprise Linux 9 AppStream (dvd)
+        baseurl: http://content.example.com/rhel9.5/x86_64/dvd/AppStream
+        enabled: true
+        gpgcheck: false
+    packages:
+      - stress-ng
+      - wget
+      - curl
+      - util-linux-core
+    swap:
+      filename: /.swap
+      size: "auto"
+      maxsize: 1073741824  # 1G
+    write_files:
+      - path: /etc/motd
+        append: true
+        content: |
+          Configured via cloud-init
+      - path: /etc/rc.local
+        permissions: '0755'
+        owner: root:root
+        content: |
+          #!/bin/bash
+          set -vxu
+          SCRIPT=/usr/local/bin/stress.sh
+          touch /var/lock/subsys/local
+          until [ -f ${SCRIPT} ] ; do sleep 2 ; done ;
+          exec ${SCRIPT}
+      - path: /usr/local/bin/stress.sh
+        permissions: '0755'
+        owner: root:root
+        # defer: true
+        content: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          NICENESS=19
+          CLASS=3
+          TMP_DIR=/tmp
+          # TIMEOUT=180
+          TIMEOUT=$(shuf -n 1 -e 120 180 240 300)
+          # SLEEP=$(shuf -n 1 -i 1-60)
+          SLEEP=$(shuf -n 1 -e 15 30 45 60)
+
+          function separator()
+          {
+            COLS=80
+            python3 -c "print('#'*${COLS})"
+          }
+
+          function logmsg()
+          {
+            if [ $# -eq 0 ]
+            then
+              i=1
+              MSG="${FUNCNAME[${i}]}"
+              printf "\n\t\t%s\n\n" "${MSG}"
+            else
+              MSG="${0}"
+              printf "\n\t%s\n" "${MSG}"
+            fi
+            logger "${MSG}"
+          }
+
+          function stress_cpu()
+          {
+            WORKERS_CPU=2
+            logmsg
+            stress-ng -t "${TIMEOUT}" -c "${WORKERS_CPU}"
+          }
+
+          function stress_ram()
+          {
+            WORKERS_RAM=2
+            VM_BYTES=100M
+            VM_BYTES=1G
+            logmsg
+            stress-ng -t "${TIMEOUT}" -m "${WORKERS_RAM}" --vm-bytes "${VM_BYTES}"
+          }
+
+          function stress_disk()
+          {
+            WORKERS_FS=2
+            WORKERS_SYNC=2
+            logmsg
+            stress-ng -t "${TIMEOUT}" -d "${WORKERS_FS}" -i "${WORKERS_SYNC}"
+          }
+
+          function stress_network()
+          {
+            LEVEL=65535
+            SERVER=content.example.com
+            DIRECTORY_PREFIX="${TMP_DIR}/${SERVER}"
+            URL="http://${SERVER}/"
+            WGET_ARGS="-c -r -nv -np -nc -nd --level=${LEVEL} --directory-prefix=${DIRECTORY_PREFIX} --no-cache"
+            logmsg
+            rm -rf "${DIRECTORY_PREFIX}" || true
+            wget ${WGET_ARGS} --spider "${URL}" || true
+            wget ${WGET_ARGS} --delete-after "${URL}" || true
+            rm -vrf "${DIRECTORY_PREFIX}" || true
+          }
+
+          pushd "${TMP_DIR}" &> /dev/null
+
+          if [ $# -lt 1 ]
+          then
+            # reset
+            logmsg "${0}"
+            X=0
+            Y=0
+            while true
+            do
+              X="$(shuf -i 1-4 -n 1)"
+              if [ ${X} -eq ${Y} ]
+              then
+                continue
+              else
+                nice -n "${NICENESS}" ionice -c "${CLASS}" "${0}" "${X}"
+              fi
+              Y=${X}
+            done
+          else
+            case "${1}"
+            in
+              1|cpu)
+                stress_cpu
+                ;;
+              2|ram|memory)
+                stress_ram
+                ;;
+              3|disk|fs|sync)
+                stress_disk
+                ;;
+              4|net|network)
+                stress_network
+                ;;
+              *)
+                exit
+                ;;
+            esac
+            separator
+            sleep "${SLEEP}"
+          fi
+    runcmd:
+      - logger "cloud-init runcmd DONE"
+    power_state:
+      mode: reboot
+
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: hello-instance
+  namespace: accessing-monitor
+spec:
+  dataVolumeTemplates:
+    - metadata:
+        name: hello-instance-volume
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: rhel9
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 10Gi
+  instancetype:
+    name: u1.medium
+  preference:
+    name: rhel.9
+  runStrategy: Always
+  template:
+    metadata:
+      labels:
+        network.kubevirt.io/headlessService: headless
+    spec:
+      domain:
+        devices:
+          autoattachPodInterface: false
+          disks:
+            - disk:
+                bus: virtio
+              name: rootdisk
+            - disk:
+                bus: virtio
+              name: cloudinitdisk
+          interfaces:
+            - masquerade: {}
+              name: default
+      networks:
+        - name: default
+          pod: {}
+      subdomain: headless
+      volumes:
+        - name: rootdisk
+          dataVolume:
+            name: hello-instance-volume
+        - name: cloudinitdisk
+          cloudInitNoCloud:
+            secretRef:
+              name: userdata-cloud-config-secret
+
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  labels:
+    app: hello-template
+    kubevirt.io/dynamic-credentials-support: 'true'
+    vm.kubevirt.io/template: rhel9-server-small
+    vm.kubevirt.io/template.namespace: openshift
+    vm.kubevirt.io/template.revision: '1'
+    vm.kubevirt.io/template.version: v0.32.2
+  name: hello-template
+  namespace: accessing-monitor
+spec:
+  dataVolumeTemplates:
+    - apiVersion: cdi.kubevirt.io/v1beta1
+      kind: DataVolume
+      metadata:
+        creationTimestamp: null
+        name: hello-template
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: rhel9
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 10Gi
+  runStrategy: RerunOnFailure
+  template:
+    metadata:
+      annotations:
+        vm.kubevirt.io/flavor: small
+        vm.kubevirt.io/os: rhel9
+        vm.kubevirt.io/workload: server
+      creationTimestamp: null
+      labels:
+        kubevirt.io/domain: hello-template
+        kubevirt.io/size: small
+    spec:
+      architecture: amd64
+      domain:
+        cpu:
+          cores: 1
+          sockets: 1
+          threads: 1
+        devices:
+          disks:
+            - disk:
+                bus: virtio
+              name: rootdisk
+            - disk:
+                bus: virtio
+              name: cloudinitdisk
+          interfaces:
+            - masquerade: {}
+              name: default
+          rng: {}
+        features:
+          acpi: {}
+          smm:
+            enabled: true
+        firmware:
+          bootloader:
+            efi: {}
+        machine:
+          type: pc-q35-rhel9.4.0
+        memory:
+          guest: 4Gi
+        resources: {}
+      networks:
+        - name: default
+          pod: {}
+      terminationGracePeriodSeconds: 180
+      volumes:
+        - name: rootdisk
+          dataVolume:
+            name: hello-template
+        - name: cloudinitdisk
+          cloudInitNoCloud:
+            secretRef:
+              name: userdata-cloud-config-secret

@@ -1,0 +1,25 @@
+---
+- name: >-
+    Link workflow nodes from: {{ link_item['identifier'] }}
+  when: >-
+    (link_item['success_nodes'] is defined) or
+    (link_item['failure_nodes'] is defined) or
+    (link_item['always_nodes'] is defined)
+  ansible.controller.workflow_job_template_node:
+    controller_host: >-
+      {{ controller_auth['host'] }}
+    controller_username: >-
+      {{ controller_auth['username'] }}
+    controller_password: >-
+      {{ controller_auth['password'] }}
+    validate_certs: false
+    workflow_job_template: "{{ the_workflow_template['name'] }}"
+    identifier: "{{ link_item['identifier'] }}"
+    organization: "{{ link_item['organization'] | default(omit) }}"
+    success_nodes: >-
+      {{ link_item['success_nodes'] | default(omit) }}
+    failure_nodes: >-
+      {{ link_item['failure_nodes'] | default(omit) }}
+    always_nodes: >-
+      {{ link_item['always_nodes'] | default(omit) }}
+    state: present

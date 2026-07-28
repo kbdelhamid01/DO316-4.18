@@ -1,0 +1,9 @@
+---
+apiVersion: nodemaintenance.medik8s.io/v1beta1
+kind: NodeMaintenance
+metadata:
+  name: maintenance-live-migration-test
+  namespace: ha-maintenance
+spec:
+  nodeName: CHANGE_ME
+  reason: Testing live migration with pod disruption budgets in OpenShift 4.18

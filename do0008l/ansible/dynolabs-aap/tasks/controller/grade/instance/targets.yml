@@ -1,0 +1,68 @@
+---
+- name: Automation mesh block
+  block:
+    - name: Fail if automation mesh is not installed
+      ansible.builtin.assert:
+        that:
+          - current_mesh_links is defined
+          - current_mesh_links | length > 0
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_instance_name }}' host
+          is not part of an automation mesh installation.
+      register: grade_automation_mesh_installed
+
+  rescue:
+    - name: Update error_summary (automation mesh not installed)
+      vars:
+        the_error:
+          - "{{ grade_automation_mesh_installed['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Targets block
+  when:
+    - grade_automation_mesh_installed is defined
+    - grade_automation_mesh_installed['failed'] is defined
+    - grade_automation_mesh_installed['failed'] | bool is false
+  tags: instance_targets
+  vars:
+    actual_targets: >-
+      {{ current_mesh_links |
+      selectattr('source', '==', the_instance_name) |
+      map(attribute='target') }}
+    target_difference: >-
+      {{ the_instance['targets'] |
+      symmetric_difference(actual_targets) }}
+  block:
+    - name: Grade instance targets
+      ansible.builtin.assert:
+        that: target_difference | length == 0
+        success_msg: >-
+          Expecting the
+          '{{ the_instance_name }}' host to peer with
+          the following hosts {{ the_instance['targets'] }}
+          and got {{ actual_targets }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_instance_name }}' host to peer with
+          the following hosts {{ the_instance['targets'] }},
+          but got {{ actual_targets }}.
+      register: grade_instance_targets
+
+    - name: Update success_summary (correct instance targets)
+      vars:
+        the_success:
+          - "{{ grade_instance_targets['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect instance targets)
+      vars:
+        the_error:
+          - "{{ grade_instance_targets['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

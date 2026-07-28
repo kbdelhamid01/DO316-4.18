@@ -1,0 +1,204 @@
+---
+# Playbook documentation at:
+# https://github.com/RedHatTraining/rht.dynolabs_aap/blob/main/docs/controller_resources_add.adoc
+
+- name: Query automation controller
+  ansible.builtin.import_playbook: query_controller.yml
+
+- name: Add automation controller
+  hosts: workstation
+  become: true
+  become_user: student
+  gather_facts: false
+  tasks:
+    - name: Fail if 'resources_to_add' is not defined
+      when: resources_to_add is not defined
+      ansible.builtin.fail:
+        msg: The 'resources_to_add' variable must be defined.
+
+    - name: Configure settings
+      when:
+        - resources_to_add['settings'] is defined
+        - resources_to_add['settings'] | length > 0
+      vars:
+        the_setting: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/configure/settings.yml
+      loop: "{{ resources_to_add['settings'] | flatten }}"
+      loop_control:
+        label: >-
+          Configuring setting: {{ the_setting['key'] }}
+
+    - name: Include tasks/controller/add/organizations.yml
+      when:
+        - resources_to_add['organizations'] is defined
+        - resources_to_add['organizations'] | length > 0
+      vars:
+        the_organization: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/organizations.yml
+      loop: "{{ resources_to_add['organizations'] }}"
+      loop_control:
+        label: >-
+          Adding organization: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/teams.yml
+      when:
+        - resources_to_add['teams'] is defined
+        - resources_to_add['teams'] | length > 0
+      vars:
+        team: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/teams.yml
+      loop: "{{ resources_to_add['teams'] }}"
+      loop_control:
+        label: >-
+          Adding team: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/users.yml
+      when:
+        - resources_to_add['users'] is defined
+        - resources_to_add['users'] | length > 0
+      vars:
+        the_user: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/users.yml
+      loop: "{{ resources_to_add['users'] | flatten }}"
+      loop_control:
+        label: >-
+          Adding user: {{ the_user['username'] }}
+
+    - name: Include tasks/controller/add/machine_credentials.yml
+      when:
+        - resources_to_add['credentials'] is defined
+        - resources_to_add['credentials']['machine'] is defined
+        - resources_to_add['credentials']['machine'] | length > 0
+      vars:
+        credential: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/machine_credentials.yml
+      loop: "{{ resources_to_add['credentials']['machine'] }}"
+      loop_control:
+        label: >-
+          Adding machine credential: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/scm_credentials.yml
+      when:
+        - resources_to_add['credentials'] is defined
+        - resources_to_add['credentials']['scm'] is defined
+        - resources_to_add['credentials']['scm'] | length > 0
+      vars:
+        credential: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/scm_credentials.yml
+      loop: "{{ resources_to_add['credentials']['scm'] }}"
+      loop_control:
+        label: >-
+          Adding SCM credential: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/vault_credentials.yml
+      when:
+        - resources_to_add['credentials'] is defined
+        - resources_to_add['credentials']['vault'] is defined
+        - resources_to_add['credentials']['vault'] | length > 0
+      vars:
+        credential: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/vault_credentials.yml
+      loop: "{{ resources_to_add['credentials']['vault'] }}"
+      loop_control:
+        label: >-
+          Adding vault credential: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/notifications.yml
+      when:
+        - resources_to_add['notifications'] is defined
+        - resources_to_add['notifications'] | length > 0
+      vars:
+        the_notification: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/notifications.yml
+      loop: "{{ resources_to_add['notifications'] }}"
+      loop_control:
+        label: >-
+          Adding notification: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/projects.yml
+      when:
+        - resources_to_add['projects'] is defined
+        - resources_to_add['projects'] | length > 0
+      vars:
+        project: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/projects.yml
+      loop: "{{ resources_to_add['projects'] }}"
+      loop_control:
+        label: >-
+          Adding project: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/imported_inventories.yml
+      when:
+        - resources_to_add['inventories'] is defined
+        - resources_to_add['inventories'] | length > 0
+        - item['dynamic'] is defined
+      vars:
+        inventory: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/imported_inventories.yml
+      loop: "{{ resources_to_add['inventories'] }}"
+      loop_control:
+        label: >-
+          Adding inventory: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/inventories.yml
+      when:
+        - resources_to_add['inventories'] is defined
+        - resources_to_add['inventories'] | length > 0
+        - item['dynamic'] is not defined
+      vars:
+        inventory: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/inventories.yml
+      loop: "{{ resources_to_add['inventories'] }}"
+      loop_control:
+        label: >-
+          Adding inventory: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/job_templates.yml
+      when:
+        - resources_to_add['job_templates'] is defined
+        - resources_to_add['job_templates'] | length > 0
+      vars:
+        job_template: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/job_templates.yml
+      loop: "{{ resources_to_add['job_templates'] }}"
+      loop_control:
+        label: >-
+          Adding job template: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/workflow_templates.yml
+      when:
+        - resources_to_add['wf_job_templates'] is defined
+        - resources_to_add['wf_job_templates'] | length > 0
+      vars:
+        the_workflow_template: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/workflow_templates.yml
+      loop: "{{ resources_to_add['wf_job_templates'] }}"
+      loop_control:
+        label: >-
+          Adding workflow template: {{ item['name'] }}
+
+    - name: Include tasks/controller/add/instance_groups.yml
+      when:
+        - resources_to_add['instance_groups'] is defined
+        - resources_to_add['instance_groups'] | length > 0
+      vars:
+        instance_group: "{{ item }}"
+      ansible.builtin.include_tasks:
+        file: tasks/controller/add/instance_groups.yml
+      loop: "{{ resources_to_add['instance_groups'] }}"
+      loop_control:
+        label: >-
+          Adding instance group: {{ item['name'] }}

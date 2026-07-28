@@ -1,0 +1,122 @@
+---
+- name: Revert worker node settings and labels
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+
+  vars:
+    node_label: external-network
+    worker_nodes:
+      - master01
+      - master02
+      - master03
+
+  tasks:
+    - name: Log in as admin
+      # FIXME: The openshift module caused error so I replaced it with a command
+      ansible.builtin.command:
+        cmd: "oc login -u '{{ item['user'] }}' -p '{{ item['pass'] }}' '{{ ocp_cluster['host'] }}'"
+      register: openshift_auth_admin
+      ignore_errors: false
+      loop_control:
+        label: "{{ item.user }}"
+      loop:
+        - user: admin
+          pass: redhatocp
+
+    - name: Check for NMState instance
+      kubernetes.core.k8s_info:
+        api_version: nmstate.io/v1
+        kind: NMState
+        name: nmstate
+      register: nmstate_info
+      ignore_errors: true
+
+    # Ends the playbook if NMState is not available
+    - meta: end_play
+      when: nmstate_info.api_found == false or nmstate_info['resources'] == []
+
+    - name: Set 'br0' to absent
+      kubernetes.core.k8s:
+        state: present
+        wait: true
+        wait_condition:
+          type: Available
+          status: "True"
+        inline:
+          apiVersion: nmstate.io/v1
+          kind: NodeNetworkConfigurationPolicy
+          metadata:
+            name: remove-br0-ens4-policy
+          spec:
+            nodeSelector:
+              external-network: "true"
+            desiredState:
+              interfaces:
+                - name: br0
+                  description: Linux bridge with ens4 as a port
+                  type: linux-bridge
+                  state: absent
+                  ipv4:
+                    dhcp: true
+                    enabled: true
+                  bridge:
+                    options:
+                      stp:
+                        enabled: false
+                      port:
+                        - name: ens4
+                - name: ens4
+                  type: ethernet
+                  state: up
+                  mtu: 1500
+                  ipv4:
+                    auto-dns: true
+                    auto-gateway: true
+                    auto-route-table-id: 0
+                    auto-routes: true
+                    dhcp: true
+                    enabled: true
+                  ipv6:
+                    auto-dns: true
+                    auto-gateway: true
+                    auto-route-table-id: 0
+                    auto-routes: true
+                    autoconf: true
+                    dhcp: true
+                    enabled: true
+                  lldp:
+                    enabled: false
+
+    - name: "Ensure the nodes do not have the label: '{{ node_label }}'"
+      kubernetes.core.k8s:
+        state: present
+        api_version: v1
+        kind: Node
+        name: "{{ item }}"
+        definition:
+          apiVersion: v1
+          kind: Node
+          metadata:
+            labels:
+              external-network: null
+      loop: "{{ worker_nodes }}"
+      diff: true
+
+    - name: Delete NNCP if exists
+      kubernetes.core.k8s:
+        state: absent
+        api_version: nmstate.io/v1
+        kind: NodeNetworkConfigurationPolicy
+        delete_all: true
+        # using delete_all in case students use a different name
+#        name: "{{ item }}"
+        wait: true
+#      loop:
+#        - br0-ens4-policy
+#        - remove-br0-ens4-policy

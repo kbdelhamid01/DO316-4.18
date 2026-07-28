@@ -1,0 +1,38 @@
+---
+- name: Organization block
+  tags: organization
+  vars:
+    actual: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='summary_fields.organization.name') }}
+  block:
+    - name: Grade organization
+      ansible.builtin.assert:
+        that: the_project["organization"] == actual[0]
+        success_msg: >-
+          Expecting the '{{ the_project_name }}' project to belong to the
+          '{{ the_project["organization"] }}' organization and got
+          '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the '{{ the_project_name }}'
+          project to belong to the '{{ the_project["organization"] }}'
+          organization, but got '{{ actual[0] }}'.
+      register: grade_project_organization
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_project_organization['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_project_organization['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

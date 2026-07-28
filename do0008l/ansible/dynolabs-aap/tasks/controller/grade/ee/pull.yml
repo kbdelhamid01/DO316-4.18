@@ -1,0 +1,42 @@
+---
+- name: Block automation execution environment pull policy
+  tags: pull
+  vars:
+    actual: >-
+      {{ current_ees |
+      selectattr('name', '==', the_ee_name) |
+      map(attribute='pull') }}
+  block:
+    - name: Grade automation execution environment pull policy
+      ansible.builtin.assert:
+        that:
+          - actual[0] is defined
+          - the_ee['pull'] == actual[0]
+        success_msg: >-
+          Expecting the
+          '{{ the_ee_name }}' automation execution environment to use
+          the '{{ the_ee["pull"] }}' pull policy
+          and got '{{ actual[0] | default("", true) }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_ee_name }}' automation execution environment to use
+          the '{{ the_ee["pull"] }}' pull policy,
+          but got '{{ actual[0] | default("", true) }}'.
+      register: grade_ee_pull_policy
+
+    - name: Update success summary (correct pull policy defined)
+      vars:
+        the_success:
+          - "{{ grade_ee_pull_policy['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error summary (incorrect pull policy defined)
+      vars:
+        the_error:
+          - "{{ grade_ee_pull_policy['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

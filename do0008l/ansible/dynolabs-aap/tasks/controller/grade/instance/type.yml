@@ -1,0 +1,40 @@
+---
+- name: Type block
+  tags: instance_type
+  vars:
+    actual: >-
+      {{ current_mesh_nodes |
+      selectattr('hostname', '==', the_instance_name) |
+      map(attribute='node_type') }}
+  block:
+    - name: Grade instance type
+      ansible.builtin.assert:
+        that: the_instance['type'] == actual[0]
+        success_msg: >-
+          Expecting the
+          '{{ the_instance_name }}' host to be
+          the '{{ the_instance["type"] }}' type
+          and got '{{ actual[0] }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_instance_name }}' host to be
+          the '{{ the_instance["type"] }}' type,
+          but got '{{ actual[0] }}'.
+      register: grade_instance_type
+
+    - name: Update success_summary (correct instance type)
+      vars:
+        the_success:
+          - "{{ grade_instance_type['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (incorrect instance type)
+      vars:
+        the_error:
+          - "{{ grade_instance_type['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

@@ -1,0 +1,21 @@
+---
+- name: Query for instance groups
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/instance_groups/
+  ansible.builtin.uri:
+    url: "{{ api['instance_groups'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_instance_groups
+  tags: always
+
+- name: Set instance group facts
+  ansible.builtin.set_fact:
+    current_instance_groups: >-
+      {{ query_instance_groups['json']['results'] }}
+  when: query_instance_groups['json']['results'] | length > 0
+  tags: always

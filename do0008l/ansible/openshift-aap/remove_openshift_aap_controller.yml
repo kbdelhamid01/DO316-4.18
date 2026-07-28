@@ -1,0 +1,25 @@
+- name: Remove resources for automation controller
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+      wait: true
+      wait_sleep: "{{ wait_sleep }}"
+      wait_timeout: "{{ wait_timeout }}"
+
+  vars:
+    operator: "{{ operators['aap'] }}"
+    ns: "{{ operator['namespace'] | default('openshift-aap') }}"
+    label_selector: "{{ operator['label_selector'] }}"
+
+  tasks:
+
+    - name: Remove AAP controller instance
+      kubernetes.core.k8s:
+        state: absent
+        kind: AutomationController
+        name: aap-controller
+        namespace: "{{ ns }}"

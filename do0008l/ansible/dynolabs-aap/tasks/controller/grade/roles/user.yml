@@ -1,0 +1,46 @@
+---
+- name: User roles block
+  tags: user_roles
+  block:
+    - name: Select user roles
+      vars:
+        user_direct_access: >-
+          {{ current_object_access_list |
+          selectattr('username', '==', user_role_item['user']) |
+          map(attribute='summary_fields.direct_access') |
+          flatten }}
+      ansible.builtin.set_fact:
+        user_role_list: >-
+          {{ user_direct_access |
+          map(attribute='role.name') }}
+
+    - name: >-
+        Grade user role: {{ user_role_item['role'] }}
+      ansible.builtin.assert:
+        that: user_role_item['role'] | lower in user_role_list | lower
+        success_msg: >-
+          The '{{ user_role_item["user"] }}' user
+          has the '{{ user_role_item["role"] | capitalize }}' role
+          on {{ the_object_description }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ user_role_item["user"] }}' user
+          does not have the '{{ user_role_item["role"] | capitalize }}' role
+          on {{ the_object_description }}.
+      register: grade_user_role
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_user_role['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_user_role['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

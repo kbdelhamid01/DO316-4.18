@@ -1,0 +1,77 @@
+---
+- name: Team roles block
+  tags: team_roles
+  block:
+    - name: Initialize team_role_list
+      ansible.builtin.set_fact:
+        team_role_list: []
+
+    #- name: Show summary_fields
+    #  ansible.builtin.debug:
+    #    var: current_object_access_list | map(attribute='summary_fields.direct_access')
+
+    #- name: Show direct_access_role_list
+    #  when: direct_access_item | length > 0
+    #  vars:
+    #    direct_access_role_list: >-
+    #      {{ direct_access_item |
+    #      selectattr('role.team_name', 'defined') |
+    #      selectattr('role.team_name', '==', team_role_item.team) |
+    #      map(attribute="role.name") }}
+    #  ansible.builtin.debug:
+    #    var: direct_access_role_list
+    #  loop: >-
+    #    {{ current_object_access_list |
+    #    map(attribute='summary_fields.direct_access') }}
+    #  loop_control:
+    #    loop_var: direct_access_item
+
+    - name: Add items to team_role_list
+      when: direct_access_item | length > 0
+      vars:
+        direct_access_role_list: >-
+          {{ direct_access_item |
+          selectattr('role.team_name', 'defined') |
+          selectattr('role.team_name', '==', team_role_item.team) |
+          map(attribute="role.name") }}
+      ansible.builtin.set_fact:
+        team_role_list: >-
+          {{ team_role_list + direct_access_role_list }}
+      loop: >-
+        {{ current_object_access_list |
+        map(attribute='summary_fields.direct_access') }}
+      loop_control:
+        loop_var: direct_access_item
+
+    - name: >-
+        Grade team role: {{ team_role_item['role'] }}
+      vars:
+        unique_team_roles: "{{ team_role_list | flatten | unique }}"
+      ansible.builtin.assert:
+        that: team_role_item['role'] | lower in unique_team_roles | lower
+        success_msg: >-
+          The '{{ team_role_item["team"] }}' team
+          has the '{{ team_role_item["role"] | capitalize }}' role
+          on {{ the_object_description }}.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ team_role_item["team"] }}' team
+          does not have the '{{ team_role_item["role"] | capitalize }}' role
+          on {{ the_object_description }}.
+      register: grade_team_role
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_team_role['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_team_role['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

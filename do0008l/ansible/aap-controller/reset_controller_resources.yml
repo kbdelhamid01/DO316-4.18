@@ -1,0 +1,98 @@
+---
+- name: Get the information about AAP controller
+  ansible.builtin.import_playbook: ../playbooks/controller_ocp_auth.yml
+
+- name: Reset controller resources
+  hosts: workstation
+  gather_facts: false
+  tasks:
+
+    - name: Remove inventory
+      ansible.controller.inventory:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        name: "{{ inventory_demo_student['name'] }}"
+        organization: Default
+        state: absent
+
+  # Add the original resources needed for the exercise
+    - name: Add inventory
+      ansible.controller.inventory:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        name: "{{ inventory_demo['name'] }}"
+        organization: Default
+        state: present
+
+    - name: Add host to inventory
+      ansible.controller.host:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        name: localhost
+        inventory: "Demo Inventory"
+        variables:
+          ansible_connection: 'local'
+          ansible_python_interpreter: '{{ ansible_playbook_python }}'
+        state: present
+
+    - name: Remove machine credential
+      ansible.controller.credential:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        name: "Demo Credential"
+        credential_type: Machine
+        state: absent
+
+    - name: Remove machine credential
+      ansible.controller.credential:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        name: "Student"
+        credential_type: Machine
+        state: absent
+
+    - name: Add machine credential
+      ansible.controller.credential:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        name: "Demo Credential"
+        credential_type: Machine
+        organization: Default
+        inputs:
+          username: admin
+        state: present
+
+    - name: Remove job template
+      ansible.controller.job_template:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        name: "Demo Job Template"
+        project: "Demo Project"
+        state: absent
+
+    - name: Add job template
+      ansible.controller.job_template:
+        controller_host: "{{ controller_auth['host'] }}"
+        controller_username: "{{ controller_auth['username'] }}"
+        controller_password: "{{ controller_auth['password'] }}"
+        validate_certs: false
+        name: "Demo Job Template"
+        project: "Demo Project"
+        credential: "Demo Credential"
+        inventory: "{{ inventory_demo['name'] }}"
+        playbook: hello_world.yml
+        state: present

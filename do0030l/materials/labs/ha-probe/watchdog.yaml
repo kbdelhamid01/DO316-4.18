@@ -1,0 +1,5 @@
+# YAML snippet of a watchdog
+          watchdog:
+            name: testwatchdog
+            i6300esb:
+              action: poweroff

@@ -1,0 +1,19 @@
+---
+collections:
+# The versions of this collections was extracted from the ee-supported-rhel8 execution environment
+  - name: kubernetes.core
+    source: https://console.redhat.com/api/automation-hub/
+    version: 5.1.0
+
+  - name: redhat.openshift_virtualization
+    source: https://console.redhat.com/api/automation-hub/
+    version: 1.2.3
+
+  - name: redhat.openshift
+    source: https://console.redhat.com/api/automation-hub/
+    version: 4.0.1
+
+  - name: ansible.posix
+    type: galaxy
+    version: ">=1.5.4"
+    source: "https://galaxy.ansible.com/"

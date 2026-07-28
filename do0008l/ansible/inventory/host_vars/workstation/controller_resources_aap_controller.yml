@@ -1,0 +1,51 @@
+---
+# Definition of controller resources used by rht.dynolabs_app collection
+# The same definition is used to create and also to delete the resources
+#
+# General definition of all resources:
+controller_resources_aap_controller:
+  credentials:
+    machine:
+      - "{{ machine_demo }}"
+  inventories:
+    - "{{ inventory_demo }}"
+  job_templates:
+    - "{{ job_template_demo }}"
+
+machine_demo:
+  name: "Demo Credential"
+  credential_type: Machine
+  username: admin
+
+inventory_demo:
+  name: "Demo Inventory"
+  organization: Default
+  hosts:
+    - name: localhost
+      variables:
+        - "ansible_connection: 'local'"
+        - "ansible_python_interpreter: '{{ ansible_playbook_python }}'"
+
+job_template_demo:
+  name: "Demo Job Template"
+  project: "Demo Project"
+  inventory: "{{ controller_inventory_demo['name'] }}"
+  playbook: hello_world.yml
+
+# This definition is used to delete what student created during the exercise
+controller_resources_aap_controller_student:
+  credentials:
+    machine:
+      - "{{ machine_student }}"
+  inventories:
+    - "{{ inventory_demo_student }}"
+
+machine_student:
+  name: "Student"
+  credential_type: Machine
+
+inventory_demo_student:
+  name: "Demo Inventory"
+  organization: Default
+  hosts:
+    - name: utility.lab.example.com

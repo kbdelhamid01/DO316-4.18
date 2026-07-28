@@ -1,0 +1,20 @@
+---
+- name: Query for teams
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/teams/
+  ansible.builtin.uri:
+    url: "{{ api['teams'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_teams
+  tags: always
+
+- name: Set team facts
+  ansible.builtin.set_fact:
+    current_teams: "{{ query_teams['json']['results'] }}"
+  when: query_teams['json']['results'] | length > 0
+  tags: always

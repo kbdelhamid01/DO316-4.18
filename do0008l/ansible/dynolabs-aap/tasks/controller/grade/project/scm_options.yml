@@ -1,0 +1,231 @@
+---
+- name: Clean block
+  when: the_project['scm_clean'] is defined
+  tags: scm_options_clean
+  vars:
+    actual: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='scm_clean') }}
+  block:
+    - name: Grade project source control options (clean)
+      ansible.builtin.assert:
+        that: the_project['scm_clean'] == actual[0]
+        success_msg: >-
+          The '{{ the_project_name }}' project uses the 'clean' option.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_project_name }}' project
+          does not use the 'clean' option.
+      register: grade_scm_option_clean
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_scm_option_clean['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_scm_option_clean['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Delete block
+  when: the_project['scm_delete_on_update'] is defined
+  tags: scm_options_delete_on_update
+  block:
+    - name: Grade project source control options (delete)
+      vars:
+        actual: >-
+          {{ current_projects |
+          selectattr('name', '==', the_project_name) |
+          map(attribute='scm_delete_on_update') }}
+      ansible.builtin.assert:
+        that: the_project['scm_delete_on_update'] == actual[0]
+        success_msg: >-
+          The '{{ the_project_name }}' project uses the 'delete' option.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_project_name }}' project
+          does not use the 'delete' option.
+      register: grade_scm_option_delete_on_update
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_scm_option_delete_on_update['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_scm_option_delete_on_update['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Track submodules block
+  when: the_project['scm_track_submodules'] is defined
+  tags: scm_options_track_submodules
+  vars:
+    actual: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='scm_track_submodules') }}
+  block:
+    - name: Grade project source control options (track submodules)
+      ansible.builtin.assert:
+        that: the_project['scm_track_submodules'] == actual[0]
+        success_msg: >-
+          The '{{ the_project_name }}' project uses the 'track submodules'
+          option.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_project_name }}' project
+          does not use the 'track submodules' option.
+      register: grade_scm_option_track_submodules
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_scm_option_track_submodules['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_scm_option_track_submodules['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Update revision on launch block
+  when: the_project['scm_update_on_launch'] is defined
+  tags: scm_options_update_on_launch
+  vars:
+    actual: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='scm_update_on_launch') }}
+  block:
+    - name: Grade project source control options (update revision on launch)
+      ansible.builtin.assert:
+        that: the_project['scm_update_on_launch'] == actual[0]
+        success_msg: >-
+          The '{{ the_project_name }}' project uses the
+          'update revision on launch' option.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_project_name }}' project
+          does not use the 'update revision on launch' option.
+      register: grade_scm_option_update_on_launch
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_scm_option_update_on_launch['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_scm_option_update_on_launch['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Cache timeout block
+  when:
+    - the_project['scm_update_on_launch'] is defined
+    - the_project['scm_update_cache_timeout'] is defined
+  tags: scm_options_cache_timeout
+  vars:
+    actual_timeout: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='scm_update_cache_timeout') |
+      first }}
+    expected_timeout: >-
+      {{ the_project['scm_update_cache_timeout'] }}
+  block:
+    - name: Grade project source control options (cache timeout)
+      ansible.builtin.assert:
+        that: actual_timeout == expected_timeout
+        success_msg: >-
+          Expecting the
+          '{{ the_project_name }}' project
+          to define '{{ expected_timeout }}' seconds for the cache timeout
+          option and got '{{ actual_timeout }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_project_name }}' project
+          to define '{{ expected_timeout }}' seconds for the cache timeout
+          option, but got '{{ actual_timeout }}'.
+      register: grade_option_cache_timeout
+
+    - name: >-
+        Update success_summary (correct value for cache timeout)
+      vars:
+        the_success:
+          - "{{ grade_option_cache_timeout['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: >-
+        Update error_summary (incorrect value for cache timeout)
+      vars:
+        the_error:
+          - "{{ grade_option_cache_timeout['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+
+- name: Allow branch override block
+  when: the_project['allow_override'] is defined
+  tags: scm_options_allow_override
+  vars:
+    actual: >-
+      {{ current_projects |
+      selectattr('name', '==', the_project_name) |
+      map(attribute='allow_override') }}
+  block:
+    - name: Grade project source control options (allow branch override)
+      ansible.builtin.assert:
+        that: the_project['allow_override'] == actual[0]
+        success_msg: >-
+          The '{{ the_project_name }}' project uses the
+          'allow branch override' option.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_project_name }}' project
+          does not use the 'allow branch override' option.
+      register: grade_scm_option_allow_override
+
+    - name: Update success_summary
+      vars:
+        the_success:
+          - "{{ grade_scm_option_allow_override['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary
+      vars:
+        the_error:
+          - "{{ grade_scm_option_allow_override['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

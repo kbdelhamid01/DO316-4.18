@@ -1,0 +1,53 @@
+---
+- name: Block notification type
+  tags: notification_template_type
+  vars:
+    actual: >-
+      {{ current_notification_templates |
+      selectattr('name', '==', the_notification_template_name) |
+      map(attribute='notification_type') }}
+    expected: >-
+      {{ the_notification_template['notification_type'] }}
+    type_mapping:
+      email: E-mail
+  block:
+    - name: Grade notification type
+      ansible.builtin.assert:
+        that: expected == actual[0]
+        success_msg: >-
+          Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to be the '{{ type_mapping[expected] }}'
+          notification type and got
+          '{{ type_mapping[actual[0]] | default(actual[0]) }}'.
+        fail_msg: >-
+          {{ fail_mark | default('') }}Expecting the
+          '{{ the_notification_template_name }}' notifier
+          to be the '{{ type_mapping[expected] }}'
+          notification type, but got
+          '{{ type_mapping[actual[0]] | default(actual[0]) }}'.
+      register: grade_notification_type
+
+    - name: Update success_summary (correct notification type)
+      vars:
+        the_success:
+          - "{{ grade_notification_type['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+    # Current grading only supports the 'email' type.
+    # Add more grading as needed.
+    - name: Include type_email.yml
+      when: expected == 'email'
+      ansible.builtin.include_tasks:
+        file: type_email.yml
+
+  rescue:
+    - name: Update error_summary (incorrect notification type)
+      vars:
+        the_error:
+          - "{{ grade_notification_type['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

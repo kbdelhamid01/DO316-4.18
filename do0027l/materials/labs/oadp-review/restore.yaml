@@ -1,0 +1,12 @@
+apiVersion: velero.io/v1
+kind: Restore
+metadata:
+  name: CHANGE_ME
+  namespace: openshift-adp
+  labels:
+    velero.kubevirt.io/clear-mac-address: "true"
+    velero.kubevirt.io/generate-new-firmware-uuid: "true"
+spec:
+  backupName: CHANGE_ME
+  namespaceMapping:
+    CHANGE_ME: CHANGE_ME

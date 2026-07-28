@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<body>
+<h1>Famous Quotes v1 from {{ vm_name }}</h1>
+<?php
+$servername = "mariadb.network-review.svc.cluster.local";
+$username = "devuser";
+$password = "developer";
+$dbname = "famous_quotes";
+$port = "3306";
+ 
+// Create connection
+$conn = new mysqli($servername, $username, $password, $dbname, $port);
+// Check connection
+if ($conn->connect_error) {
+  die("Connection failed: " . $conn->connect_error);
+}
+ 
+$quote = "SELECT * FROM author_quotes";
+$result = $conn->query($quote);
+ 
+if ($result->num_rows > 0) {
+  while($row = $result->fetch_assoc()) {
+    echo " " . $row["author"]. " said, '". $row["quote"]. "'\n";
+    echo "<br><br>\n";
+  }
+} else {
+  echo "0 results";
+}
+$conn->close();
+?>
+</body>
+</html>

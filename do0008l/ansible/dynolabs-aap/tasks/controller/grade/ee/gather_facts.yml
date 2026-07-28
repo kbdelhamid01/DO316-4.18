@@ -1,0 +1,20 @@
+---
+- name: Query for execution environments
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/execution_environments/
+  ansible.builtin.uri:
+    url: "{{ api['execution_environments'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_ees
+  tags: always
+
+- name: Set execution environment facts
+  ansible.builtin.set_fact:
+    current_ees: "{{ query_ees['json']['results'] }}"
+  when: query_ees['json']['results'] | length > 0
+  tags: always

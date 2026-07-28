@@ -1,0 +1,41 @@
+- name: Install the 'aap' operator
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+      wait: true
+      wait_sleep: "{{ wait_sleep }}"
+      wait_timeout: "{{ wait_timeout }}"
+
+  vars:
+    operator: "{{ operators['aap'] }}"
+    ns: "{{ operator['namespace'] | default('openshift-aap') }}"
+    label_selector: "{{ operator['label_selector'] }}"
+
+  tasks:
+
+    - name: Check if operator is installed and ready
+      block:
+        - name: Check CSV
+          kubernetes.core.k8s_info:
+            kind: ClusterServiceVersion
+            api_version: operators.coreos.com/v1alpha1
+            namespace: aap
+            name: aap-operator.v2.6.0-0.1768951413
+            wait: false
+          register: csv_status
+          ignore_errors: true
+
+    - name: Deploy operator
+      block:
+        - name: Install the AAP operator
+          ansible.builtin.include_role:
+            name: ocp-operator-install
+          vars:
+            operator: "{{ operators['aap'] }}"
+          when:
+            - csv_status['resources'][0] is not defined

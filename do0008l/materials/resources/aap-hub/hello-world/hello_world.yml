@@ -1,0 +1,8 @@
+---
+- name: Hello world from an EE
+  hosts: all
+
+  tasks:
+    - name: Hello message from the execution environment
+      ansible.builtin.debug:
+        msg: "Hello world from {{ lookup('ansible.builtin.env', 'DESCRIPTION') }}"

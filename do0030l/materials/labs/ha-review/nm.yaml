@@ -1,0 +1,9 @@
+---
+apiVersion: nodemaintenance.medik8s.io/v1beta1
+kind: NodeMaintenance
+metadata:
+  name: node-maintenance
+  namespace: ha-review
+spec:
+  nodeName: CHANGE_ME
+  reason: "Node maintenance for VM live migration testing"

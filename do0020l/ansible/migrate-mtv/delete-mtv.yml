@@ -1,0 +1,233 @@
+---
+# Improved playbook to remove MTV operator and ForkliftController with proper checks
+# Follows Red Hat documentation for uninstalling Migration Toolkit for Virtualization
+# Order: ForkliftController -> Subscription -> CSV -> ConsolePlugin -> CRDs -> Namespace
+# See https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/2.9/html/installing_and_using_the_migration_toolkit_for_virtualization/uninstalling-mtv_mtv
+- name: Delete the 'Migration Toolkit for Virtualization' operator
+  hosts: utility
+  gather_facts: false
+
+  module_defaults:
+    group/kubernetes.core.k8s:
+      host: "{{ ocp_cluster['host'] }}"
+      kubeconfig: "{{ ocp_cluster['kubeconfig'] }}"
+      validate_certs: "{{ ocp_cluster['validate_certs'] }}"
+      wait: false
+      wait_sleep: "{{ wait_sleep }}"
+      wait_timeout: "{{ wait_timeout }}"
+
+  vars:
+    ns: openshift-mtv
+
+  tasks:
+
+    - name: Log in as admin
+      # FIXME: The openshift module caused error so I replaced it with a command
+      ansible.builtin.command:
+        cmd: "oc login -u '{{ item['user'] }}' -p '{{ item['pass'] }}' '{{ ocp_cluster['host'] }}'"
+      register: openshift_auth_admin
+      ignore_errors: false
+      loop_control:
+        label: "{{ item.user }}"
+      loop:
+        - user: admin
+          pass: redhatocp
+
+    - name: Check if namespace exists
+      kubernetes.core.k8s_info:
+        kind: Namespace
+        name: "{{ ns }}"
+        wait: false
+      register: namespace_result
+
+    # STEP 1: Check and remove ForkliftController instances (FIRST per Red Hat docs)
+    - name: Check if ForkliftController exists
+      kubernetes.core.k8s_info:
+        api_version: forklift.konveyor.io/v1beta1
+        kind: ForkliftController
+        namespace: "{{ ns }}"
+      register: forklift_controller_result
+      ignore_errors: true
+      when:
+        - namespace_result['resources'] | length > 0
+
+    - name: Remove all ForkliftController instances
+      kubernetes.core.k8s:
+        kind: ForkliftController
+        api_version: forklift.konveyor.io/v1beta1
+        namespace: "{{ ns }}"
+        state: absent
+        delete_all: true
+      ignore_errors: true
+      when:
+        - namespace_result['resources'] | length > 0
+        - forklift_controller_result is defined
+        - forklift_controller_result['resources'] | length > 0
+
+    - name: Wait for ForkliftController deletion to complete
+      kubernetes.core.k8s_info:
+        api_version: forklift.konveyor.io/v1beta1
+        kind: ForkliftController
+        namespace: "{{ ns }}"
+      register: wait_forklift_result
+      until: wait_forklift_result['resources'] | length == 0
+      retries: 30
+      delay: 10
+      ignore_errors: true
+      when:
+        - namespace_result['resources'] | length > 0
+        - forklift_controller_result is defined
+        - forklift_controller_result['resources'] | length > 0
+
+    # STEP 1.5: Remove other forklift resources after ForkliftController deletion
+    - name: Patch namespace to delete finalizers
+      diff: true
+      kubernetes.core.k8s_json_patch:
+        kubeconfig: /home/lab/ocp4/auth/kubeconfig
+        kind: Namespace
+        name: "{{ ns }}"
+        patch:
+          - op: remove
+            path: /spec/finalizers
+      ignore_errors: true
+      when:
+        - namespace_result['resources'] | length > 0
+
+    - name: Remove other forklift resources
+      kubernetes.core.k8s:
+        state: absent
+        api_version: "{{ item.apiVersion }}"
+        kind: "{{ item.kind }}"
+        namespace: "openshift-mtv"
+        delete_all: true
+        wait: false
+      ignore_errors: true
+      retries: "{{ retries_num }}"
+      delay: "{{ delay_num }}"
+      loop_control:
+        label: "{{ item.kind }}/{{ item.apiVersion }}"
+      when:
+        - namespace_result['resources'] | length > 0
+      loop:
+        - apiVersion: forklift.konveyor.io/v1beta1
+          kind: Hook
+        - apiVersion: forklift.konveyor.io/v1beta1
+          kind: Host
+        - apiVersion: forklift.konveyor.io/v1beta1
+          kind: Migration
+        - apiVersion: forklift.konveyor.io/v1beta1
+          kind: NetworkMap
+        - apiVersion: forklift.konveyor.io/v1beta1
+          kind: OpenstackVolumePopulator
+        - apiVersion: forklift.konveyor.io/v1beta1
+          kind: OvirtVolumePopulator
+        - apiVersion: forklift.konveyor.io/v1beta1
+          kind: Plan
+        - apiVersion: forklift.konveyor.io/v1beta1
+          kind: Provider
+        - apiVersion: forklift.konveyor.io/v1beta1
+          kind: StorageMap
+
+    # STEP 2: Check and remove MTV operator subscription
+    - name: Get MTV operator subscription
+      kubernetes.core.k8s_info:
+        api_version: operators.coreos.com/v1alpha1
+        kind: Subscription
+        namespace: "{{ ns }}"
+      register: subscriptions_result
+      ignore_errors: true
+      when:
+        - namespace_result['resources'] | length > 0
+
+    - name: Delete MTV operator subscription
+      kubernetes.core.k8s:
+        api_version: operators.coreos.com/v1alpha1
+        kind: Subscription
+        name: "{{ item.metadata.name }}"
+        namespace: "{{ ns }}"
+        state: absent
+      ignore_errors: true
+      loop: "{{ subscriptions_result.resources | selectattr('metadata.name', 'search', 'mtv-operator') | list }}"
+      loop_control:
+        label: "{{ item.metadata.name }}"
+      when:
+        - namespace_result['resources'] | length > 0
+        - subscriptions_result is defined
+        - subscriptions_result['resources'] | length > 0
+
+    # STEP 3: Check and remove MTV ClusterServiceVersion
+    - name: Get MTV ClusterServiceVersion
+      kubernetes.core.k8s_info:
+        api_version: operators.coreos.com/v1alpha1
+        kind: ClusterServiceVersion
+        namespace: "{{ ns }}"
+      register: csv_result
+      ignore_errors: true
+      when:
+        - namespace_result['resources'] | length > 0
+
+    - name: Delete MTV ClusterServiceVersion
+      kubernetes.core.k8s:
+        api_version: operators.coreos.com/v1alpha1
+        kind: ClusterServiceVersion
+        name: "{{ item.metadata.name }}"
+        namespace: "{{ ns }}"
+        state: absent
+      ignore_errors: true
+      loop: "{{ csv_result.resources | selectattr('metadata.name', 'search', 'mtv-operator') | list }}"
+      loop_control:
+        label: "{{ item.metadata.name }}"
+      when:
+        - namespace_result['resources'] | length > 0
+        - csv_result is defined
+        - csv_result['resources'] | length > 0
+
+    # STEP 4: Check and remove Console Plugin
+    - name: Check if forklift-console-plugin exists
+      kubernetes.core.k8s_info:
+        api_version: console.openshift.io/v1
+        kind: ConsolePlugin
+        name: forklift-console-plugin
+      register: console_plugin_result
+      ignore_errors: true
+
+    - name: Remove forklift-console-plugin
+      kubernetes.core.k8s:
+        state: absent
+        api_version: console.openshift.io/v1
+        kind: ConsolePlugin
+        name: forklift-console-plugin
+        wait: false
+      ignore_errors: true
+      retries: "{{ retries_num }}"
+      delay: "{{ delay_num }}"
+      when:
+        - console_plugin_result is defined
+        - console_plugin_result['resources'] | length > 0
+
+    # STEP 5: Check and remove Forklift CRDs
+    - name: Get all CRDs
+      kubernetes.core.k8s_info:
+        kind: CustomResourceDefinition
+      register: crds
+      when:
+        - namespace_result['resources'] | length > 0
+
+    - name: Delete all Forklift CRDs
+      kubernetes.core.k8s:
+        state: absent
+        definition: "{{ item }}"
+      loop: "{{ crds.resources | selectattr('metadata.name', 'search', 'forklift') | list }}"
+      when: crds.resources | selectattr('metadata.name', 'search', '^forklift') | list | length > 0
+      ignore_errors: true
+
+    # STEP 6: Delete the openshift-mtv namespace/project
+    - name: Delete project
+      kubernetes.core.k8s:
+        state: absent
+        api_version: v1
+        kind: Namespace
+        name: "{{ ns }}"
+      ignore_errors: true
+      when:
+        - namespace_result['resources'] | length > 0

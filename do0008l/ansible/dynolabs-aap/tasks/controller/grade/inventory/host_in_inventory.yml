@@ -1,0 +1,46 @@
+---
+- name: Grade host in inventory block
+  tags:
+    - inventory_hosts
+    - smart
+  vars:
+    the_host_name: "{{ host_item['name'] }}"
+    host_in_inventory_result: >-
+      {{ current_hosts | selectattr('name', '==', the_host_name) |
+      map(attribute='summary_fields.inventory.name') }}
+  block:
+    - name: >-
+        Grade the '{{ the_host_name }}' host in the
+        '{{ the_inventory_name }}' inventory
+      ansible.builtin.assert:
+        that:
+          - host_in_inventory_result is defined
+          - the_inventory_name in host_in_inventory_result
+        success_msg: >-
+          The '{{ the_host_name }}' host
+          is in the '{{ the_inventory_name }}' inventory.
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_host_name }}' host
+          is not in the '{{ the_inventory_name }}' inventory.
+      register: grade_host_in_inventory
+
+    - name: Update success_summary (host exists in inventory)
+      vars:
+        the_success:
+          - "{{ grade_host_in_inventory['msg'] }}"
+      ansible.builtin.set_fact:
+        success_summary: >-
+          {{ success_summary + the_success }}
+
+  rescue:
+    - name: Update error_summary (host does not exist in inventory)
+      when:
+        - grade_host_in_inventory is defined
+        - grade_host_in_inventory['failed'] is defined
+        - grade_host_in_inventory['failed'] | bool is true
+      vars:
+        the_error:
+          - "{{ grade_host_in_inventory['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

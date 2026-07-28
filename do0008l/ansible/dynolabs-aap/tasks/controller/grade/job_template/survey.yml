@@ -1,0 +1,608 @@
+---
+#- name: Show the_survey_item
+#  ansible.builtin.debug:
+#    var: the_survey_item
+
+- name: Set facts block
+  tags: job_template_survey
+  block:
+    - name: Set expected survey question facts
+      ansible.builtin.set_fact:
+        expected_question_name: "{{ survey_item['question_name'] }}"
+        expected_question_description: >-
+          {{ survey_item['question_description'] | default('') }}
+        expected_question_variable: "{{ survey_item['variable'] }}"
+        expected_question_type: "{{ survey_item['type'] }}"
+        expected_question_required: "{{ survey_item['required'] }}"
+        expected_question_default: "{{ survey_item['default'] | default('') }}"
+
+    - name: Set expected minimum and maximum question facts
+      when: >-
+        (expected_question_type == 'text') or
+        (expected_question_type == 'textarea') or
+        (expected_question_type == 'password') or
+        (expected_question_type == 'integer') or
+        (expected_question_type == 'float')
+      ansible.builtin.set_fact:
+        expected_question_min: "{{ survey_item['min'] }}"
+        expected_question_max: "{{ survey_item['max'] }}"
+        expected_display_type: "{{ expected_question_type | capitalize }}"
+
+    - name: Set expected multiple choice question facts
+      vars:
+        expected_multiple: >-
+          {% if expected_question_type == 'multiplechoice' %}
+            Multiple Choice (single select)
+          {% elif expected_question_type == 'multiselect' %}
+            Multiple Choice (multiple select)
+          {% endif %}
+      when: >-
+        (expected_question_type == 'multiplechoice') or
+        (expected_question_type == 'multiselect')
+      ansible.builtin.set_fact:
+        expected_question_choices: "{{ survey_item['choices'] }}"
+        expected_display_type: "{{ expected_multiple | trim }}"
+
+- name: Overall grading block
+  tags: job_template_survey
+  vars:
+    actual_question: >-
+      {{ job_template_survey_spec |
+      selectattr('question_name', '==', expected_question_name) }}
+  block:
+    - name: Fail if survey question not found
+      ansible.builtin.assert:
+        that:
+          - actual_question is defined
+          - actual_question | length == 1
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_job_template_name }}'
+          job template does not have the '{{ expected_question_name }}'
+          survey question.
+      register: survey_question_not_found
+
+    - name: Description block
+      when:
+        - expected_question_description is defined
+        - expected_question_description != ''
+      vars:
+        actual: >-
+          {{ job_template_survey_spec |
+          selectattr('question_name', '==', expected_question_name) |
+          map(attribute='question_description') }}
+        expected: "{{ expected_question_description }}"
+      block:
+        - name: Grade survey question description
+          vars:
+            custom_error: >-
+              {% if actual[0] is defined -%}
+                Expecting the '{{ expected_question_name }}' survey question to have the '{{ expected }}' description, but got '{{ actual[0] }}'.
+              {% else %}
+                Expecting the '{{ expected_question_name }}' survey question to have the '{{ expected }}' description, but the survey question does not define a description.
+              {%- endif %}
+          ansible.builtin.assert:
+            that:
+              - actual[0] is defined
+              - expected == actual[0]
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question to have the
+              '{{ expected }}' description and got '{{ actual[0] }}'.
+            fail_msg: >-
+              {{ fail_mark | default('') }}{{ custom_error | trim }}
+          register: grade_survey_question_description
+
+        - name: Update success_summary (survey description)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_description['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (description)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_description['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+    - name: Variable block
+      vars:
+        actual: >-
+          {{ job_template_survey_spec |
+          selectattr('question_name', '==', expected_question_name) |
+          map(attribute='variable') |
+          first }}
+        expected: "{{ expected_question_variable }}"
+      block:
+        - name: Grade survey question variable
+          ansible.builtin.assert:
+            that: expected == actual
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question to define the
+              '{{ expected }}' variable and got '{{ actual }}'.
+            fail_msg: >-
+              {{ fail_mark | default('') }}Expecting the
+              '{{ expected_question_name }}' survey question to define the
+              '{{ expected }}' variable, but got '{{ actual }}'.
+          register: grade_survey_question_variable
+
+        - name: Update success_summary (survey variable)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_variable['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (variable)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_variable['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+    - name: Type block
+      vars:
+        actual: >-
+          {{ job_template_survey_spec |
+          selectattr('question_name', '==', expected_question_name) |
+          map(attribute='type') |
+          first }}
+        actual_type: >-
+          {% if actual == 'multiplechoice' %}
+            Multiple Choice (single select)
+          {% elif actual == 'multiselect' %}
+            Multiple Choice (multiple select)
+          {% else %}
+            {{ actual | capitalize }}
+          {% endif %}
+        actual_display_type: "{{ actual_type | trim }}"
+        expected: "{{ expected_question_type }}"
+      block:
+        - name: Grade survey question type
+          ansible.builtin.assert:
+            that: expected == actual
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question to define the
+              '{{ expected_display_type }}' type and got
+              '{{ actual_display_type }}'.
+            fail_msg: >-
+              {{ fail_mark | default('') }}Expecting the
+              '{{ expected_question_name }}' survey question to define the
+              '{{ expected_display_type }}' type, but got
+              '{{ actual_display_type }}'.
+          register: grade_survey_question_type
+
+        - name: Update success_summary (survey type)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_type['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (type)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_type['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+    - name: Required block
+      vars:
+        actual: >-
+          {{ job_template_survey_spec |
+          selectattr('question_name', '==', expected_question_name) |
+          map(attribute='required') |
+          first }}
+        expected: "{{ expected_question_required }}"
+        expected_required_msg: >-
+          {% if expected | bool == true %}
+            to be required
+          {% else %}
+            to not be required
+          {% endif %}
+        actual_msg: >-
+          {% if actual | bool == true %}
+            the question is marked as required
+          {% else %}
+            the question is not marked as required
+          {% endif %}
+      block:
+        - name: Grade survey question required
+          ansible.builtin.assert:
+            that: expected == actual
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question
+              {{ expected_required_msg | trim }} and {{ actual_msg | trim }}.
+            fail_msg: >-
+              {{ fail_mark | default('') }}Expecting the
+              '{{ expected_question_name }}' survey question
+              {{ expected_required_msg | trim }}, but {{ actual_msg | trim }}.
+          register: grade_survey_question_required
+
+        - name: Update success_summary (survey required)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_required['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (required)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_required['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+    - name: Min block
+      when: >-
+        (expected_question_type == 'text') or
+        (expected_question_type == 'textarea') or
+        (expected_question_type == 'password') or
+        (expected_question_type == 'integer') or
+        (expected_question_type == 'float')
+      vars:
+        actual: >-
+          {{ job_template_survey_spec |
+          selectattr('question_name', '==', expected_question_name) |
+          map(attribute='min') |
+          first }}
+        expected: "{{ expected_question_min }}"
+      block:
+        - name: Grade survey question min
+          ansible.builtin.assert:
+            that: expected == actual
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question to define
+              a minimum value of '{{ expected }}' and got '{{ actual }}'.
+            fail_msg: >-
+              {{ fail_mark | default('') }}Expecting the
+              '{{ expected_question_name }}' survey question to define
+              a minimum value of '{{ expected }}', but got '{{ actual }}'.
+          register: grade_survey_question_min
+
+        - name: Update success_summary (survey min)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_min['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (min)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_min['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+    - name: Max block
+      when: >-
+        (expected_question_type == 'text') or
+        (expected_question_type == 'textarea') or
+        (expected_question_type == 'password') or
+        (expected_question_type == 'integer') or
+        (expected_question_type == 'float')
+      vars:
+        actual: >-
+          {{ job_template_survey_spec |
+          selectattr('question_name', '==', expected_question_name) |
+          map(attribute='max') |
+          first }}
+        expected: "{{ expected_question_max }}"
+      block:
+        - name: Grade survey question max
+          ansible.builtin.assert:
+            that: expected == actual
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question to define
+              a maximum value of '{{ expected }}' and got '{{ actual }}'.
+            fail_msg: >-
+              {{ fail_mark | default('') }}Expecting the
+              '{{ expected_question_name }}' survey question to define
+              a maximum value of '{{ expected }}', but got '{{ actual }}'.
+          register: grade_survey_question_max
+
+        - name: Update success_summary (survey max)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_max['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (max)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_max['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+    - name: Choices (single) block
+      when: expected_question_type == 'multiplechoice'
+      vars:
+        separator: "\n"
+        expected: "{{ expected_question_choices | split(separator) }}"
+        choice_differences: "{{ expected | symmetric_difference(actual) }}"
+      block:
+        - name: Set the_choices
+          ansible.builtin.set_fact:
+            the_choices: >-
+              {{ job_template_survey_spec |
+              selectattr('question_name', '==', expected_question_name) |
+              map(attribute='choices') |
+              first }}
+
+        # Sometimes the_choices is a string separated by newline characters.
+        # Sometimes the_choices is already a list.
+        # This task fails (the error is ignored) if the_choices is a list.
+        - name: Set the_choices_split
+          ansible.builtin.set_fact:
+            the_choices_split: "{{ the_choices | split(separator) }}"
+          ignore_errors: true
+
+        - name: Set actual_schoice (the_choices_split)
+          when: the_choices_split is defined
+          ansible.builtin.set_fact:
+            actual_schoice: "{{ the_choices_split }}"
+
+        - name: Set actual_schoice (the_choices)
+          when: the_choices_split is not defined
+          ansible.builtin.set_fact:
+            actual_schoice: "{{ the_choices }}"
+
+        - name: Set choice_differences
+          ansible.builtin.set_fact:
+            choice_differences: >-
+              {{ expected | symmetric_difference(actual_schoice) }}
+
+        - name: Grade survey question choices (single)
+          ansible.builtin.assert:
+            that: choice_differences | length == 0
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question to define
+              the following choices {{ expected }} and got
+              {{ actual_schoice }}.
+            fail_msg: >-
+              {{ fail_mark | default('') }}Expecting the
+              '{{ expected_question_name }}' survey question to define
+              the following choices {{ expected }}, but got
+              {{ actual_schoice }}.
+          register: grade_survey_question_choices_single
+
+        - name: Update success_summary (survey choices single)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_choices_single['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (choices single)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_choices_single['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+    - name: Choices block (multiple)
+      when: expected_question_type == 'multiselect'
+      vars:
+        separator: "\n"
+        expected: "{{ expected_question_choices | split(separator) }}"
+      block:
+        - name: Set the_choices
+          ansible.builtin.set_fact:
+            the_choices: >-
+              {{ job_template_survey_spec |
+              selectattr('question_name', '==', expected_question_name) |
+              map(attribute='choices') |
+              first }}
+
+        # Sometimes the_choices is a string separated by newline characters.
+        # Sometimes the_choices is already a list.
+        # This task fails (the error is ignored) if the_choices is a list.
+        - name: Set the_choices_split
+          ansible.builtin.set_fact:
+            the_choices_split: "{{ the_choices | split(separator) }}"
+          ignore_errors: true
+
+        - name: Set actual_mchoice (the_choices_split)
+          when: the_choices_split is defined
+          ansible.builtin.set_fact:
+            actual_mchoice: "{{ the_choices_split }}"
+
+        - name: Set actual_mchoice (the_choices)
+          when: the_choices_split is not defined
+          ansible.builtin.set_fact:
+            actual_mchoice: "{{ the_choices }}"
+
+        - name: Set choice_differences
+          ansible.builtin.set_fact:
+            choice_differences: >-
+              {{ expected | symmetric_difference(actual_mchoice) }}
+
+        - name: Grade survey question choices (multiple)
+          ansible.builtin.assert:
+            that: choice_differences | length == 0
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question to define
+              the following choices {{ expected }} and got
+              {{ actual_mchoice }}.
+            fail_msg: >-
+              {{ fail_mark | default('') }}Expecting the
+              '{{ expected_question_name }}' survey question to define
+              the following choices {{ expected }}, but got
+              {{ actual_mchoice }}.
+          register: grade_survey_question_choices
+
+        - name: Update success_summary (survey choices multiple)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_choices['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (choices multiple)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_choices['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+    - name: Default block (multiple select)
+      when:
+        - expected_question_default is defined
+        - expected_question_default != ''
+        - survey_item['type'] == 'multiselect'
+      vars:
+        separator: "\n"
+        actual: >-
+          {{ job_template_survey_spec |
+          selectattr('question_name', '==', expected_question_name) |
+          map(attribute='default') }}
+        expected: "{{ expected_question_default | split(separator) }}"
+      block:
+        #- name: Show actual[0] | split(separator)
+        #  ansible.builtin.debug:
+        #    var: actual[0] | split(separator)
+
+        #- name: Show expected
+        #  ansible.builtin.debug:
+        #    var: expected
+
+        #- name: Show default_differences
+        #  vars:
+        #    actual_list: "{{ actual[0] | split(separator) }}"
+        #    default_differences: >-
+        #      {{ expected | symmetric_difference(actual_list) }}
+        #  ansible.builtin.debug:
+        #    var: default_differences
+
+        - name: Grade survey question default (multiple select)
+          vars:
+            custom_error: >-
+              {% if actual[0] is defined -%}
+                Expecting the '{{ expected_question_name }}' survey question to define the following default values {{ expected }}, but got {{ actual[0] | split(separator) }}.
+              {% else %}
+                Expecting the '{{ expected_question_name }}' survey question to define the following default values {{ expected }}, but the survey question does not define any default values.
+              {%- endif %}
+            actual_list: "{{ actual[0] | split(separator) }}"
+            default_differences: >-
+              {{ expected | symmetric_difference(actual_list) }}
+          ansible.builtin.assert:
+            that:
+              - actual[0] is defined
+              - default_differences | length == 0
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question to define
+              the following default values {{ expected }} and got
+              {{ actual[0] | split(separator) }}.
+            fail_msg: >-
+              {{ fail_mark | default('') }}{{ custom_error | trim }}
+          register: grade_survey_question_default
+
+        - name: Update success_summary (survey default multiple select)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_default['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (default multiple select)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_default['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+    - name: Default block (not multiple select)
+      when:
+        - expected_question_default is defined
+        - expected_question_default != ''
+        - survey_item['type'] != 'multiselect'
+      vars:
+        actual: >-
+          {{ job_template_survey_spec |
+          selectattr('question_name', '==', expected_question_name) |
+          map(attribute='default') }}
+        expected: "{{ expected_question_default }}"
+      block:
+        - name: Grade survey question default
+          vars:
+            custom_error: >-
+              {% if actual[0] is defined -%}
+                Expecting the '{{ expected_question_name }}' survey question to define a default value of '{{ expected }}', but got '{{ actual[0] }}'.
+              {% else %}
+                Expecting the '{{ expected_question_name }}' survey question to define a default value of '{{ expected }}', but the survey question does not define a default value.
+              {%- endif %}
+          ansible.builtin.assert:
+            that:
+              - actual[0] is defined
+              - expected == actual[0]
+            success_msg: >-
+              Expecting the
+              '{{ expected_question_name }}' survey question to define
+              a default value of '{{ expected }}' and got '{{ actual[0] }}'.
+            fail_msg: >-
+              {{ fail_mark | default('') }}{{ custom_error | trim }}
+          register: grade_survey_question_default
+
+        - name: Update success_summary (survey default)
+          vars:
+            the_success:
+              - "{{ grade_survey_question_default['msg'] }}"
+          ansible.builtin.set_fact:
+            success_summary: >-
+              {{ success_summary + the_success }}
+
+      rescue:
+        - name: Update error_summary (default)
+          vars:
+            the_error:
+              - "{{ grade_survey_question_default['msg'] }}"
+          ansible.builtin.set_fact:
+            error_summary: >-
+              {{ error_summary + the_error }}
+
+  rescue:
+    - name: Update error_summary (survey question not found)
+      vars:
+        the_error:
+          - "{{ survey_question_not_found['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}
+      tags: summary

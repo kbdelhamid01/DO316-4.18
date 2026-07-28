@@ -1,0 +1,7 @@
+---
+plugin: redhat.openshift_virtualization.kubevirt
+connections:
+  - namespaces:
+      - default
+    create_groups: true
+    label_selector: app=test

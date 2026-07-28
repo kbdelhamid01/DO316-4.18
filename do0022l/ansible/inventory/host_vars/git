@@ -1,0 +1,4 @@
+---
+#	host_vars/git
+
+ansible_host: git.ocp4.example.com

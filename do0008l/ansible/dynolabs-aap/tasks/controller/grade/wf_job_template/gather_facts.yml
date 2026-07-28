@@ -1,0 +1,89 @@
+---
+- name: Query for workflow templates
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/workflow_job_templates/
+  ansible.builtin.uri:
+    url: "{{ api['workflow_job_templates'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+  register: query_wf_job_templates
+  tags: always
+
+- name: Set wf_job_template facts
+  ansible.builtin.set_fact:
+    current_wf_job_templates: "{{ query_wf_job_templates['json']['results'] }}"
+  when: query_wf_job_templates['json']['results'] | length > 0
+  tags: always
+
+- name: Fail if no workflow templates exist
+  when: current_wf_job_templates is not defined
+  ansible.builtin.fail:
+    msg: >-
+      {{ fail_mark | default('') }}The '{{ the_wf_job_template_name }}'
+      workflow template does not exist.
+  tags: always
+
+- name: Fail if '{{ the_wf_job_template_name }}' not found
+  vars:
+    actual: >-
+      {{ current_wf_job_templates |
+      selectattr('name', '==', the_wf_job_template_name) |
+      map(attribute='name') }}
+  ansible.builtin.assert:
+    that: actual[0] is defined
+    success_msg: >-
+      The '{{ the_wf_job_template_name }}' workflow template exists.
+    fail_msg: >-
+      {{ fail_mark | default('') }}The '{{ the_wf_job_template_name }}'
+      workflow template does not exist.
+  tags: always
+
+- name: Set wf_job_template_id fact
+  ansible.builtin.set_fact:
+    wf_job_template_id: >-
+      {{ current_wf_job_templates |
+      selectattr('name', '==', the_wf_job_template_name) |
+      map(attribute='id') |
+      first }}
+  tags: always
+
+- name: Workflow nodes block
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/workflow_job_templates/
+  tags: wf_job_template_visualizer
+  block:
+    - name: Query for workflow nodes
+      ansible.builtin.uri:
+        url: >-
+          {{ api['workflow_job_templates'] | default(aap24_api_url) }}{{
+          wf_job_template_id }}/workflow_nodes/
+        method: GET
+        user: "{{ controller_auth['username'] }}"
+        password: "{{ controller_auth['password'] }}"
+        force_basic_auth: true
+      register: query_wf_nodes
+
+    - name: Fail if workflow nodes are not defined
+      ansible.builtin.assert:
+        that: query_wf_nodes['json']['results'] | length > 0
+        fail_msg: >-
+          {{ fail_mark | default('') }}The '{{ the_wf_job_template_name }}'
+          workflow template does not define any nodes.
+      register: no_wf_nodes
+
+    - name: Set current_wf_nodes facts
+      ansible.builtin.set_fact:
+        current_wf_nodes: "{{ query_wf_nodes['json']['results'] }}"
+
+  rescue:
+    - name: Update error_summary (no workflow nodes found)
+      vars:
+        the_error:
+          - "{{ no_wf_nodes['msg'] }}"
+      ansible.builtin.set_fact:
+        error_summary: >-
+          {{ error_summary + the_error }}

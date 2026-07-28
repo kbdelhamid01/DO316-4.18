@@ -1,0 +1,40 @@
+---
+- name: Query for inventories
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/inventories/
+  ansible.builtin.uri:
+    url: "{{ api['inventories'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_inventories
+  tags: always
+
+- name: Set inventory facts
+  ansible.builtin.set_fact:
+    current_inventories: "{{ query_inventories['json']['results'] }}"
+  when: query_inventories['json']['results'] | length > 0
+  tags: always
+
+- name: Query for hosts
+  vars:
+    aap24_api_url: >-
+      https://{{ controller_auth['host'] }}/api/v2/hosts/
+  ansible.builtin.uri:
+    url: "{{ api['hosts'] | default(aap24_api_url) }}"
+    method: GET
+    user: "{{ controller_auth['username'] }}"
+    password: "{{ controller_auth['password'] }}"
+    force_basic_auth: true
+    validate_certs: false
+  register: query_hosts
+  tags: always
+
+- name: Set host facts
+  ansible.builtin.set_fact:
+    current_hosts: "{{ query_hosts['json']['results'] }}"
+  when: query_hosts['json']['results'] | length > 0
+  tags: always

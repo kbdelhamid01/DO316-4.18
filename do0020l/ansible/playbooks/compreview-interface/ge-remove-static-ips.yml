@@ -1,0 +1,30 @@
+---
+- name: Remove static IP address for VMs in DHCPD
+  hosts: utility
+  gather_facts: false
+
+  vars:
+    file: /etc/dhcp/dhcpd.conf
+
+  tasks:
+    - name: Remove entry for static IP address for 'client-sdn'
+      become: true
+      ansible.builtin.lineinfile:
+        backup: true
+        state: absent
+        path: "{{ file }}"
+        regexp: '^\s*host client-sdn'
+
+    - name: Remove entry for static IP address for 'db-sdn'
+      become: true
+      ansible.builtin.lineinfile:
+        backup: true
+        state: absent
+        path: "{{ file }}"
+        regexp: '^\s*host db-sdn'
+
+    - name: Restart dhcpd
+      become: true
+      ansible.builtin.service:
+        name: dhcpd.service
+        state: restarted
